@@ -32,7 +32,7 @@ function listo() {
 
 $('abrir').onclick = () => {
   if (Date.now() - ultimo < 7000) { toast('La pantalla de la TV ya está abierta: es la pestaña "📺 TV - no cerrar" de arriba.'); return; }
-  window.open('tv.html?v=9', '_blank');
+  window.open('tv.html?v=13', '_blank');
 };
 $('hoja').href = HOJA_EDITAR;
 
@@ -68,6 +68,14 @@ $('mVid').onclick = () => { if (listo()) mandar('modo', { valor: 'video' }); };
 $('recargar').onclick = () => { if (listo()) { mandar('recargar'); toast('Listo. Los cambios salen en la TV en unos segundos.'); } };
 $('secs').oninput = e => $('secsv').textContent = e.target.value;
 $('secs').onchange = e => { if (listo()) mandar('secs', { valor: e.target.value }); };
+function velocidad(d) {
+  if (!listo()) return;
+  const v = Math.min(30, Math.max(4, Number($('secs').value) + d));
+  $('secs').value = v; $('secsv').textContent = v; mandar('secs', { valor: v });
+  toast(v <= 4 ? 'Ya está en lo más rápido (4 segundos).' : v >= 30 ? 'Ya está en lo más lento (30 segundos).' : `Listo: cada producto dura ${v} segundos.`);
+}
+$('velRap').onclick = () => velocidad(-2);
+$('velLen').onclick = () => velocidad(2);
 $('mini').onchange = e => { if (listo()) mandar('mini', { valor: e.target.checked }); };
 
 /* ---------- estado que manda la TV ---------- */

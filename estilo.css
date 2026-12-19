@@ -128,3 +128,4 @@ summary{cursor:pointer;font-weight:700;font-size:17px;min-height:44px;display:fl
 .chip.on{background:#f26a1b;border-color:#f26a1b;color:#fff}
 .pin{text-align:center;letter-spacing:10px;font-size:32px!important}
 .error{color:#c92a2a;font-weight:700}
+.vel{font-size:18px;margin:18px 0 8px}.velbarra{width:100%;margin-top:10px}

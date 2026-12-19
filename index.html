@@ -6,7 +6,7 @@
 <title>🎛️ Control de la TV</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css?v=12">
+<link rel="stylesheet" href="estilo.css?v=13">
 </head>
 <body class="ctl">
 <header>
@@ -77,6 +77,12 @@
       <button class="grande modo" id="mCar">🖼 Los productos</button>
       <button class="grande modo" id="mVid">📺 El video grande</button>
     </div>
+    <h3 class="vel">Velocidad de los productos: cada uno dura <b id="secsv">8</b> segundos</h3>
+    <div class="ctrl">
+      <button class="grande" id="velRap">⏩ Más rápido</button>
+      <button class="grande" id="velLen">🐢 Más lento</button>
+    </div>
+    <input type="range" id="secs" min="4" max="30" step="1" value="8" class="velbarra" aria-label="Segundos que dura cada producto">
   </section>
 
   <section>
@@ -105,7 +111,6 @@
     </details>
     <details>
       <summary>Más opciones</summary>
-      <div class="linea"><label for="secs">Segundos que dura cada producto: <b id="secsv">8</b></label><input type="range" id="secs" min="4" max="30" step="1" value="8"></div>
       <label class="chk"><input type="checkbox" id="mini"> Mostrar el video chiquito en la esquina</label>
     </details>
   </section>
@@ -143,8 +148,8 @@
   <h2>🗑 Borrar producto</h2><p id="bTexto"></p>
   <div class="ctrl"><button class="grande rojo" id="bSi">Sí, borrar</button><button class="grande" id="bNo">No</button></div>
 </div></div>
-<script src="comun.js?v=12"></script>
-<script src="inicio.js?v=12"></script>
-<script src="productos.js?v=12"></script>
+<script src="comun.js?v=13"></script>
+<script src="inicio.js?v=13"></script>
+<script src="productos.js?v=13"></script>
 </body>
 </html>
