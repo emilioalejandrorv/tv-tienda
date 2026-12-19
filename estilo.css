@@ -28,7 +28,7 @@ body.tv{background:var(--dark);color:#fff;overflow:hidden;height:100vh;font-size
 .prog{position:absolute;left:0;bottom:9vh;height:.5vh;background:var(--or);width:0;z-index:2}
 #msg{position:absolute;inset:0;display:grid;place-items:center;font-family:Outfit;font-size:1.4em;color:#c9ccd0;text-align:center;padding:24px}
 /* reproductor: chiquito en la esquina, o grande en modo video */
-#yt{position:absolute;right:1.5vw;bottom:calc(9vh + 2vh);width:22vw;aspect-ratio:16/9;z-index:3;border-radius:.5em;overflow:hidden;box-shadow:0 .5em 2em rgba(0,0,0,.5);background:#000;transition:all .5s ease}
+#yt{position:absolute;right:1.5vw;bottom:calc(100vh - 2vh - 17vw * 9 / 16);width:17vw;aspect-ratio:16/9;z-index:3;border-radius:.5em;overflow:hidden;box-shadow:0 .5em 2em rgba(0,0,0,.5);background:#000;transition:all .5s ease}
 body.sinmini #yt{width:200px;height:200px;right:-400px;bottom:0;opacity:0}
 body.video #yt{right:0;bottom:0;width:100vw;height:100vh;border-radius:0;opacity:1;z-index:4}
 #yt iframe{width:100%;height:100%;border:0;display:block}
