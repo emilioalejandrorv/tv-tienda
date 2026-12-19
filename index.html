@@ -6,7 +6,7 @@
 <title>🎛️ Control de la TV</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css?v=11">
+<link rel="stylesheet" href="estilo.css?v=12">
 </head>
 <body class="ctl">
 <header>
@@ -81,11 +81,13 @@
 
   <section>
     <h2>Productos y precios</h2>
-    <p>Se cambian en una hoja de Google, también desde el celular. Para esconder un producto, escriba <b>NO</b> en la columna "Mostrar".</p>
+    <button class="grande main padd" id="padd">➕ Agregar producto</button>
+    <div id="plist" class="plist"><p class="hint">Cargando productos…</p></div>
     <div class="ctrl">
-      <a class="btn grande main" id="hoja" target="_blank" rel="noopener">✏️ Cambiar productos o precios</a>
-      <button class="grande" id="recargar">🔄 Poner los cambios en la TV ya</button>
+      <button class="grande" id="precargar">🔄 Poner los cambios en la TV ya</button>
+      <button class="grande" id="recargar" hidden></button>
     </div>
+    <p class="hint">Para expertos: <a id="hoja" target="_blank" rel="noopener">abrir la hoja de Google</a>.</p>
     <p class="hint" id="nprod"></p>
   </section>
 
@@ -109,7 +111,40 @@
   </section>
 </main>
 <div id="toast" hidden></div>
-<script src="comun.js?v=11"></script>
-<script src="inicio.js?v=11"></script>
+
+<div class="velo" id="editor" hidden><form class="caja" id="eForm">
+  <h2 id="eTitulo">Producto nuevo</h2>
+  <label>1. Nombre del producto<input id="eNombre" placeholder="Ejemplo: Planta eléctrica 4000 W" maxlength="80"></label>
+  <label>2. Precio (solo números)<input id="ePrecio" inputmode="decimal" placeholder="Ejemplo: 499"></label>
+  <div class="campo">3. Foto
+    <div class="efoto" id="eFoto"></div>
+    <label class="btn grande subir">📷 Escoger foto<input type="file" accept="image/*" id="eArchivo" hidden></label>
+    <button type="button" class="chico" id="eQuitarFoto">Quitar foto</button>
+    <input id="eFotoUrl" placeholder="…o pegue aquí el enlace de una foto (https://…)">
+  </div>
+  <details><summary>Más (opcional): oferta, cartelito y nota</summary>
+    <label>Precio de antes, si está en oferta<input id="eAntes" inputmode="decimal" placeholder="Ejemplo: 669"></label>
+    <div class="campo">Cartelito naranja<div class="chips" id="eEtiq"></div></div>
+    <label>Nota chiquita<input id="eNota" placeholder="Ejemplo: Entrega a domicilio en 3 a 10 días" maxlength="120"></label>
+  </details>
+  <label class="check"><input type="checkbox" id="eMostrar" checked> Que salga en la TV</label>
+  <div class="ctrl"><button class="grande main" id="eGuardar">💾 Guardar</button><button type="button" class="grande" id="eCancelar">Cancelar</button></div>
+</form></div>
+
+<div class="velo" id="pinBox" hidden><div class="caja">
+  <h2>🔒 Clave de la tienda</h2>
+  <p>Escriba la clave de 4 números para poder cambiar productos. Se pide una sola vez en esta computadora.</p>
+  <input id="pinIn" inputmode="numeric" maxlength="8" class="pin">
+  <p class="error" id="pinErr" hidden>Esa clave no es. Pruebe otra vez.</p>
+  <div class="ctrl"><button class="grande main" id="pinOk">Entrar</button><button class="grande" id="pinNo">Cancelar</button></div>
+</div></div>
+
+<div class="velo" id="borrarBox" hidden><div class="caja">
+  <h2>🗑 Borrar producto</h2><p id="bTexto"></p>
+  <div class="ctrl"><button class="grande rojo" id="bSi">Sí, borrar</button><button class="grande" id="bNo">No</button></div>
+</div></div>
+<script src="comun.js?v=12"></script>
+<script src="inicio.js?v=12"></script>
+<script src="productos.js?v=12"></script>
 </body>
 </html>

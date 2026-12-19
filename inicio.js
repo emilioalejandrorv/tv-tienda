@@ -8,7 +8,7 @@ let ultimo = 0, est = null;
 const ESTILOS = [
   { n: 'Salsa', e: '💃', c: '#e8452c', v: 'pxm6n7KpPEo' },
   { n: 'Reggaetón', e: '🔥', c: '#7b3fe4', v: 'M1hV7xwWvZk' },
-  { n: 'Bachata', e: '❤️', c: '#d6336c', v: 'IS91thWuo7Q' },
+  { n: 'Bachata', e: '❤️', c: '#d6336c', v: '4K7iVm3A__g' },
   { n: 'Música cubana', e: '🇨🇺', c: '#1f6fd1', v: '06wszwFwOu0' },
   { n: 'Merengue', e: '🎺', c: '#f08c00', v: 'CQDUtTDEtyo' },
   { n: 'Baladas', e: '🌹', c: '#9c2f5b', v: 'b_TWnLyIO0M' },

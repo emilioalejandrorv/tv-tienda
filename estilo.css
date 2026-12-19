@@ -99,3 +99,32 @@ summary{cursor:pointer;font-weight:700;font-size:17px;min-height:44px;display:fl
 .alerta{background:#fff3bf;border:2px solid #f08c00;border-radius:14px;padding:14px 16px;font-weight:600;margin-top:20px}
 .primera{margin-top:8px}.primera summary{font-size:15px;min-height:36px;color:var(--or)}
 .pasos .mini{list-style:decimal;display:block;padding-left:22px;margin:8px 0 0}.pasos .mini li{display:list-item;border:0;padding:3px 0;border-radius:0;font-size:15px}.pasos .mini li b{display:inline;font-size:15px;margin:0}
+
+/* Editor de productos */
+.padd{width:100%;margin-bottom:14px}
+.plist{display:grid;gap:12px;margin-bottom:12px}
+.pcard{display:grid;grid-template-columns:96px 1fr;gap:12px;border:2px solid #e3e0da;border-radius:14px;padding:10px;background:#fff}
+.pcard.oculto{opacity:.55;border-style:dashed}
+.pfoto{width:96px;height:96px;border-radius:10px;background:#f4f2ee;display:grid;place-items:center;overflow:hidden;font-size:13px;color:#888}
+.pfoto img{max-width:100%;max-height:100%;object-fit:contain}
+.pdatos{display:flex;flex-direction:column;gap:3px;font-size:18px}
+.pprecio{color:#f26a1b;font-weight:800;font-size:22px}.pprecio s{color:#999;font-size:16px;font-weight:400}
+.pestado{font-size:15px;color:#555}
+.pbotones{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pbotones button{min-height:48px;font-size:16px;border-radius:10px;border:2px solid #ddd;background:#fafafa;cursor:pointer}
+.rojo{color:#c92a2a!important;border-color:#ffc9c9!important}
+.velo{position:fixed;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:center;z-index:50;padding:12px;overflow:auto}
+.velo[hidden]{display:none}
+.caja{background:#fff;border-radius:18px;padding:20px;width:min(560px,100%);max-height:94vh;overflow:auto;display:flex;flex-direction:column;gap:14px}
+.caja label,.campo{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:18px}
+.caja input:not([type=checkbox]){font-size:20px;padding:12px;border:2px solid #ccc;border-radius:10px;font-weight:400}
+.caja .check{flex-direction:row;align-items:center;gap:10px}.caja .check input{width:28px;height:28px}
+.efoto{height:160px;border-radius:12px;background:#f4f2ee;display:grid;place-items:center;overflow:hidden;font-weight:400;color:#888}
+.efoto img{max-height:100%;max-width:100%;object-fit:contain}
+.subir{text-align:center;cursor:pointer}
+.chico{align-self:flex-start;background:none;border:0;color:#c92a2a;text-decoration:underline;font-size:15px;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:0 14px;border-radius:22px;border:2px solid #ddd;background:#fafafa;font-size:16px;cursor:pointer}
+.chip.on{background:#f26a1b;border-color:#f26a1b;color:#fff}
+.pin{text-align:center;letter-spacing:10px;font-size:32px!important}
+.error{color:#c92a2a;font-weight:700}

@@ -75,3 +75,6 @@ async function prenderPantalla() {
 document.addEventListener('visibilitychange', prenderPantalla);
 addEventListener('pointerdown', prenderPantalla);
 prenderPantalla();
+
+// Programita de Google que guarda los productos (se llena al instalarlo)
+const API = 'https://script.google.com/macros/s/AKfycbxh15ZRRIM5CD9mfsCjg6wCM-7Zcb4z7iuIidXkeS8_X76CSezQW01mZO-eO29m88viOw/exec';
