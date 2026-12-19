@@ -16,15 +16,17 @@ powercfg /change hibernate-timeout-dc 0
 powercfg /change monitor-timeout-dc 0
 # Que la tapa cerrada no la duerma (laptops)
 powercfg /setacvalueindex SCHEME_CURRENT SUB_BUTTONS LIDACTION 0 2>$null
+powercfg /setdcvalueindex SCHEME_CURRENT SUB_BUTTONS LIDACTION 0 2>$null
 powercfg /setactive SCHEME_CURRENT
-Write-Host "OK 1. La computadora ya no se suspende cuando esta conectada a la corriente." -ForegroundColor Green
+Write-Host "OK 1. La computadora ya no se suspende (ni con bateria, ni con la tapa cerrada)." -ForegroundColor Green
 
 # 2. Que Chrome nunca duerma la pagina de la TV
-$k = "HKCU:\Software\Policies\Google\Chrome\TabDiscardingExceptions"
+# Para todos los usuarios de esta computadora (por si el administrador no es el mismo que usa la tienda)
+$k = "HKLM:\Software\Policies\Google\Chrome\TabDiscardingExceptions"
 New-Item -Path $k -Force | Out-Null
 Set-ItemProperty -Path $k -Name "1" -Value $SITIO
 # Sin "Ahorro de energia" de Chrome (baja la calidad y puede cortar la transmision)
-Set-ItemProperty -Path "HKCU:\Software\Policies\Google\Chrome" -Name "BatterySaverModeAvailability" -Type DWord -Value 0
+Set-ItemProperty -Path "HKLM:\Software\Policies\Google\Chrome" -Name "BatterySaverModeAvailability" -Type DWord -Value 0
 Write-Host "OK 2. Chrome no va a dormir la pagina de la TV." -ForegroundColor Green
 
 # 3. Que el Wi-Fi o la red no se apaguen para ahorrar energia
@@ -36,7 +38,8 @@ Write-Host "OK 3. La conexion a internet no se apaga para ahorrar energia, y la 
 # 4. Accesos directos: en el Escritorio y para que se abra solo al prender
 $chrome = @("$env:ProgramFiles\Google\Chrome\Application\chrome.exe", "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe", "$env:LocalAppData\Google\Chrome\Application\chrome.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
 $sh = New-Object -ComObject WScript.Shell
-foreach ($dest in @([Environment]::GetFolderPath("Desktop"), [Environment]::GetFolderPath("Startup"))) {
+# En el Escritorio y el Inicio de TODOS los usuarios (no solo del administrador)
+foreach ($dest in @([Environment]::GetFolderPath("CommonDesktopDirectory"), [Environment]::GetFolderPath("CommonStartup"))) {
   $l = $sh.CreateShortcut((Join-Path $dest "TV de la tienda.lnk"))
   if ($chrome) { $l.TargetPath = $chrome; $l.Arguments = $URL } else { $l.TargetPath = $URL }
   $l.Save()

@@ -147,3 +147,10 @@ summary{cursor:pointer;font-weight:700;font-size:17px;min-height:44px;display:fl
 .vista.mal{color:#c92a2a}
 .alerta.fijo button{margin-left:8px;min-height:36px}
 .pic img{width:100%;height:100%;max-height:76vh;object-fit:contain}
+
+/* mensajes siempre encima de las ventanas del editor y la clave */
+#toast{z-index:100}
+/* video chiquito abajo a la izquierda (encima de la barra), donde no tapa el nombre ni el precio */
+body.tv:not(.sinmini):not(.video) #yt{left:1.5vw;right:auto;top:auto;bottom:calc(9vh + 1.5vh);width:14vw}
+.bar>span:first-child{white-space:nowrap}
+.dots{flex-shrink:1;overflow:hidden}

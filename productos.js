@@ -6,8 +6,8 @@ const ETIQUETAS = ['', 'Oferta', 'Nuevo', 'Más vendido', 'Últimos'];
 
 function aviso(t) { const e = $('toast'); e.textContent = t; e.hidden = false; clearTimeout(aviso.t); aviso.t = setTimeout(() => e.hidden = true, 3500); }
 
-async function api(datos) {
-  const r = await fetch(API, { method: 'POST', body: JSON.stringify({ pin: leer('pin', ''), ...datos }) });
+async function api(datos, pin = leer('pin', '')) {
+  const r = await fetch(API, { method: 'POST', body: JSON.stringify({ pin, ...datos }) });
   const j = await r.json();
   if (!j.ok && j.error === 'pin') { guardar('pin', ''); throw new Error('pin'); }
   if (!j.ok && j.error === 'cambio') throw new Error('cambio');
@@ -18,9 +18,11 @@ async function api(datos) {
 async function cargar() {
   try {
     const r = await fetch(API + '?t=' + Date.now()); const j = await r.json();
-    lista = j.productos || [];
+    // Si el programita contesta con un error, NO es que no haya productos: se dice claro y se deja la lista de antes
+    if (!Array.isArray(j.productos)) throw new Error('falla');
+    lista = j.productos;
     pintar();
-  } catch (e) { $('plist').innerHTML = '<p class="hint">No pude cargar los productos. Revise el internet y toque 🔄.</p>'; }
+  } catch (e) { if (!lista.length) $('plist').innerHTML = '<p class="hint">⚠️ No pude cargar los productos (no es que se hayan borrado). Revise el internet y toque 🔄 Poner los cambios en la TV ya.</p>'; else aviso('No pude actualizar la lista. Revise el internet.'); }
 }
 
 function pintar() {
@@ -41,7 +43,9 @@ function pintar() {
 // Precio escrito por la persona -> número limpio. "499,99" es 499.99; "1,299" es 1299.
 function numero(v) {
   v = String(v ?? '').replace(/[$\s]/g, '');
-  if (/^\d+,\d{1,2}$/.test(v)) v = v.replace(',', '.');
+  if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(v)) v = v.replace(/\./g, '').replace(',', '.'); // 1.299 o 1.299,99
+  else if (/^\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(v)) v = v.replace(/,/g, '');            // 1,299 o 1,299.99
+  else if (/^\d+,\d{1,2}$/.test(v)) v = v.replace(',', '.');                                // 499,99
   else v = v.replace(/,/g, '');
   return v;
 }
@@ -63,10 +67,17 @@ function pedirPin() {
   return new Promise(res => {
     if (leer('pin', '')) return res(true);
     $('pinIn').value = ''; $('pinErr').hidden = true; $('pinBox').hidden = false; $('pinIn').focus();
-    $('pinOk').onclick = async () => {
-      guardar('pin', $('pinIn').value.trim());
-      try { await api({ accion: 'probar' }); $('pinBox').hidden = true; res(true); }
-      catch (e) { $('pinErr').hidden = false; }
+    $('pinForm').onsubmit = async e => {
+      e.preventDefault();
+      const pin = $('pinIn').value.trim();
+      if (!pin) { $('pinIn').focus(); return; }
+      $('pinOk').disabled = true; $('pinOk').textContent = 'Revisando…';
+      try { await api({ accion: 'probar' }, pin); guardar('pin', pin); $('pinBox').hidden = true; res(true); }
+      catch (er) {
+        $('pinErr').textContent = er.message === 'pin' ? 'Esa clave no es. Pruebe otra vez.' : 'No hay conexión. Revise el internet y toque Entrar otra vez.';
+        $('pinErr').hidden = false; $('pinIn').select();
+      }
+      $('pinOk').disabled = false; $('pinOk').textContent = 'Entrar';
     };
     $('pinNo').onclick = () => { $('pinBox').hidden = true; res(false); };
   });
@@ -114,8 +125,9 @@ $('eArchivo').onchange = async e => {
     pintarFoto();
   } finally { if (mia === subida) subiendo = false; }
 };
-$('eFotoUrl').oninput = e => { const v = e.target.value.trim(); if (/^https:\/\//.test(v)) { fotoUrl = v; pintarFoto(); } };
-$('eQuitarFoto').onclick = () => { fotoUrl = ''; pintarFoto(); };
+// Si escogen otra cosa mientras sube una foto, esa foto que subía ya no se usa
+$('eFotoUrl').oninput = e => { const v = e.target.value.trim(); if (/^https:\/\//.test(v)) { subida++; subiendo = false; fotoUrl = v; pintarFoto(); } };
+$('eQuitarFoto').onclick = () => { subida++; subiendo = false; fotoUrl = ''; pintarFoto(); };
 $('eEtiq').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { etiqueta = b.dataset.t; pintarEtiquetas(); } };
 $('eCancelar').onclick = () => { $('editor').hidden = true; subida++; subiendo = false; };
 // Muestra cómo se va a ver el precio en la TV mientras lo escriben
@@ -141,8 +153,13 @@ $('eForm').onsubmit = async e => {
     avisarTV(); cargar();
   } catch (err) {
     // El editor se queda abierto para no perder lo escrito
-    if (err.message !== 'sinpin') aviso(err.message === 'cambio' ? 'Alguien cambió la lista. Toque Guardar otra vez.' : 'No se pudo guardar. Revise el internet y toque Guardar otra vez.');
-    cargar();
+    await cargar();
+    if (err.message === 'cambio' && editando) {
+      // Alguien movió la lista mientras tanto: se busca el producto otra vez para que el próximo Guardar sí funcione
+      const nuevo = lista.find(x => String(x.nombre) === String(editando.nombre));
+      if (nuevo) { editando = nuevo; aviso('Alguien cambió la lista mientras tanto. Ya está al día: toque Guardar otra vez.'); }
+      else { editando = null; $('eTitulo').textContent = 'Producto nuevo'; aviso('Ese producto ya no está en la lista (lo borraron). Toque Guardar para agregarlo como nuevo.'); }
+    } else if (err.message !== 'sinpin') aviso(err.message === 'cambio' ? 'Alguien cambió la lista. Toque Guardar otra vez.' : 'No se pudo guardar. Revise el internet y toque Guardar otra vez.');
   }
   $('eGuardar').disabled = false; $('eGuardar').textContent = '💾 Guardar';
 };

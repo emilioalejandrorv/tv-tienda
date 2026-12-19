@@ -6,7 +6,7 @@
 <title>🎛️ Control de la TV</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css?v=19">
+<link rel="stylesheet" href="estilo.css?v=20">
 </head>
 <body class="ctl">
 <header>
@@ -160,21 +160,21 @@
   <div class="ctrl"><button class="grande main" id="eGuardar">💾 Guardar</button><button type="button" class="grande" id="eCancelar">Cancelar</button></div>
 </form></div>
 
-<div class="velo" id="pinBox" hidden><div class="caja">
+<div class="velo" id="pinBox" hidden><form class="caja" id="pinForm">
   <h2>🔒 Clave de la tienda</h2>
   <p>Escriba la clave de 4 números para poder cambiar productos. Se pide una sola vez en esta computadora.</p>
-  <input id="pinIn" inputmode="numeric" maxlength="8" class="pin">
+  <input id="pinIn" inputmode="numeric" maxlength="8" class="pin" autocomplete="off" aria-label="Clave de 4 números">
   <p class="error" id="pinErr" hidden>Esa clave no es. Pruebe otra vez.</p>
-  <div class="ctrl"><button class="grande main" id="pinOk">Entrar</button><button class="grande" id="pinNo">Cancelar</button></div>
-</div></div>
+  <div class="ctrl"><button type="submit" class="grande main" id="pinOk">Entrar</button><button type="button" class="grande" id="pinNo">Cancelar</button></div>
+</form></div>
 
 <div class="velo" id="borrarBox" hidden><div class="caja">
   <h2>🗑 Borrar producto</h2><p id="bTexto"></p>
   <div class="ctrl"><button class="grande rojo" id="bSi">Sí, borrar</button><button class="grande" id="bNo">No</button></div>
 </div></div>
 <script src="comun.js?v=19"></script>
-<script src="inicio.js?v=19"></script>
-<script src="productos.js?v=19"></script>
+<script src="inicio.js?v=20"></script>
+<script src="productos.js?v=20"></script>
 <script src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1"></script>
 </body>
 </html>

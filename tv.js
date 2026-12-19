@@ -33,7 +33,7 @@ function pintar() {
       <h2 class="name">${esc(p.nombre)}</h2>
       <div class="price" style="--n:${Math.max(4, String(p.precio).replace(/[^\d]/g, '').length + 3)}">${dinero(p.precio)}${p.antes ? `<span class="old">Antes ${dinero(p.antes)}</span>` : ''}</div>
       ${p.nota ? `<div class="note">${esc(p.nota)}</div>` : ''}</div></div>`).join('');
-  $('dots').innerHTML = n > 1 ? productos.map((p, i) => `<i${anim('punto', i)}></i>`).join('') : '';
+  $('dots').innerHTML = n > 1 && n <= 12 ? productos.map((p, i) => `<i${anim('punto', i)}></i>`).join('') : '';
   const pr = $('prog');
   pr.style.animation = 'none'; void pr.offsetWidth;
   pr.style.animation = n > 1 ? `barra ${T}s linear infinite` : 'none';
@@ -196,8 +196,8 @@ function comando(m) {
   if (m.cmd === 'poner') poner(m.url);
   else if (m.cmd === 'pausa' && ytListo) { quiere = false; pausado = true; player.pauseVideo(); }
   else if (m.cmd === 'seguir' && ytListo) { quiere = true; pausado = false; if (player.getPlayerState() === -1 && musica) poner(musica.url); else player.playVideo(); }
-  else if (m.cmd === 'siguiente' && ytListo) { const pl = player.getPlaylist?.(); if ((!pl || !pl.length || player.getPlaylistIndex() >= pl.length - 1) && esMix) nuevoMix(); else player.nextVideo(); }
-  else if (m.cmd === 'anterior' && ytListo) player.previousVideo();
+  else if (m.cmd === 'siguiente' && ytListo) { quiere = true; pausado = false; const pl = player.getPlaylist?.(); if ((!pl || !pl.length || player.getPlaylistIndex() >= pl.length - 1) && esMix) nuevoMix(); else player.nextVideo(); }
+  else if (m.cmd === 'anterior' && ytListo) { quiere = true; pausado = false; player.previousVideo(); }
   else if (m.cmd === 'vol') { ajustes.vol = Number(m.valor); if (ytListo) player.setVolume(ajustes.vol); }
   else if (m.cmd === 'modo') { ajustes.modo = m.valor; aplicarModo(); }
   else if (m.cmd === 'mini') { ajustes.mini = !!m.valor; aplicarModo(); }
@@ -249,7 +249,7 @@ if (DIRECTO) {
   setInterval(() => { if (new Date().getHours() === 4 && Date.now() - desde > 2 * 3600e3 && !apagada) location.reload(); }, 10 * 60e3);
 }
 $('go').onclick = async () => {
-  $('start').hidden = true; empezado = true;
+  $('start').hidden = true; empezado = true; window.tvEmpezada = true;
   prenderPantalla();
   if (ytListo && musica) poner(musica.url);
   avisar();
@@ -264,4 +264,4 @@ $('go').onclick = async () => {
 }
 
 // Si alguien va a cerrar o recargar la pestaña de la TV, Chrome pregunta antes (cerrarla corta la transmisión)
-addEventListener('beforeunload', e => { if (empezado && !new URLSearchParams(location.search).has('directo')) { e.preventDefault(); e.returnValue = ''; } });
+addEventListener('beforeunload', e => { if (window.tvEmpezada && !new URLSearchParams(location.search).has('directo')) { e.preventDefault(); e.returnValue = ''; } });
