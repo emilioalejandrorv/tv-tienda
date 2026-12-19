@@ -23,6 +23,7 @@ echo "✅ 1. La Mac ya no entra en reposo ni apaga la pantalla (aunque se reinic
 
 # 2. Que Chrome nunca duerma la página de la TV
 defaults write com.google.Chrome TabDiscardingExceptions -array "$SITIO"
+defaults write com.google.Chrome BatterySaverModeAvailability -int 0
 echo "✅ 2. Chrome no va a dormir la página de la TV."
 
 # 3. Que el Control se abra solo al prender la Mac
