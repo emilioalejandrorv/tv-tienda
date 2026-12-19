@@ -59,11 +59,18 @@ window.onYouTubeIframeAPIReady = () => {
     events: {
       onReady: () => { ytListo = true; player.setVolume(ajustes.vol); if (empezado && musica) poner(musica.url); avisar(); },
       onStateChange: e => {
-        // Si es un solo video, al terminar vuelve a empezar
-        if (e.data === YT.PlayerState.ENDED) { const pl = player.getPlaylist?.(); if (!pl || !pl.length) player.playVideo(); }
+        if (e.data === YT.PlayerState.ENDED) {
+          const pl = player.getPlaylist?.();
+          if (!pl || !pl.length) player.playVideo();            // un solo video: vuelve a empezar
+          else if (esMix && player.getPlaylistIndex() >= pl.length - 1) nuevoMix(); // se acabó el Mix: sigue con más recomendadas
+        }
         avisar();
       },
-      onError: () => { const pl = player.getPlaylist?.(); if (pl && pl.length) player.nextVideo(); avisar('Ese video no se puede poner fuera de YouTube. Pruebe otro.'); }
+      onError: () => {
+        const pl = player.getPlaylist?.();
+        if (pl && pl.length) { if (esMix && player.getPlaylistIndex() >= pl.length - 1) nuevoMix(); else player.nextVideo(); avisar('Una canción no se pudo poner; pasé a la siguiente.'); }
+        else avisar('Ese video no se puede poner fuera de YouTube. Pruebe otro.');
+      }
     }
   });
 };
@@ -79,10 +86,31 @@ function poner(url) {
   if (!y) { avisar('Ese enlace no parece de YouTube.'); return; }
   musica = { url }; guardar('musica', musica);
   if (!ytListo) return;
-  if (y.list) player.loadPlaylist({ listType: 'playlist', list: y.list, index: 0 });
-  else player.loadVideoById(y.v);
-  player.setLoop?.(true);
+  clearTimeout(revisar);
+  if (y.list) {
+    // Una lista que la persona escogió (o un Mix de YouTube)
+    esMix = /^RD/.test(y.list);
+    player.loadPlaylist({ listType: 'playlist', list: y.list, index: 0 });
+    player.setLoop?.(!esMix);
+  } else {
+    // Una sola canción: se pone con su "Mix" de YouTube, así siguen pasando canciones recomendadas
+    esMix = true;
+    player.loadPlaylist({ listType: 'playlist', list: 'RD' + y.v, index: 0 });
+    player.setLoop?.(false);
+    revisar = setTimeout(() => {
+      const pl = player.getPlaylist?.();
+      if (!pl || !pl.length) { esMix = false; player.loadVideoById(y.v); } // si YouTube no da Mix, se repite la canción
+    }, 6000);
+  }
   player.setVolume(ajustes.vol);
+}
+let esMix = false, revisar = null;
+// Cuando se acaba un Mix, arranca otro a partir de la última canción, para que nunca pare
+function nuevoMix() {
+  const id = player.getVideoData?.()?.video_id;
+  if (!id) { player.playVideoAt?.(0); return; }
+  player.loadPlaylist({ listType: 'playlist', list: 'RD' + id, index: 1 });
+  player.setLoop?.(false);
 }
 
 /* ---------- mensajes con la pestaña Control ---------- */
