@@ -5,6 +5,17 @@ let productos = [], idx = 0, timer = null, empezado = false, hojaFalla = false;
 let ajustes = leer('ajustes', { secs: 8, modo: 'carrusel', mini: true, vol: 60 });
 let musica = leer('musica', null); // {url}
 let player = null, ytListo = false;
+// Modo directo: la propia TV (Oficina) abre esta página sola; la computadora solo manda el enlace con los ajustes.
+const P = new URLSearchParams(location.search);
+const DIRECTO = P.get('directo') === '1';
+let pausado = false, saltarA = 0;
+if (DIRECTO) {
+  ajustes = { secs: Math.min(30, Math.max(4, Number(P.get('s')) || 8)), modo: P.get('modo') === 'video' ? 'video' : 'carrusel', mini: P.get('mini') === '1', vol: 100 };
+  musica = enlaceYT(P.get('m')) ? { url: P.get('m') } : null;
+  pausado = P.get('p') === '1';
+  saltarA = Math.max(0, parseInt(P.get('n'), 10) || 0);
+  document.body.classList.add('directo');
+}
 
 /* ---------- carrusel ---------- */
 // El carrusel pasa con animaciones de CSS, no con temporizadores: así Chrome no lo frena aunque la pestaña quede detrás
@@ -55,8 +66,13 @@ window.onYouTubeIframeAPIReady = () => {
     width: '100%', height: '100%',
     playerVars: { autoplay: 0, controls: 0, rel: 0, playsinline: 1, modestbranding: 1 },
     events: {
-      onReady: () => { ytListo = true; window.tvPlayer = player; player.setVolume(ajustes.vol); if (empezado && musica) poner(musica.url); avisar(); },
+      onReady: () => { ytListo = true; window.tvPlayer = player; player.setVolume(ajustes.vol); if (empezado && musica && !pausado) poner(musica.url); avisar(); },
       onStateChange: e => {
+        if (e.data === YT.PlayerState.PLAYING && saltarA) {
+          // "Otra canción" en modo directo: brinca a otra canción de la lista
+          const pl = player.getPlaylist?.();
+          if (pl && pl.length > 1) { const i = saltarA % pl.length || 1; saltarA = 0; if (i !== player.getPlaylistIndex()) { player.playVideoAt(i); return; } }
+        }
         if (e.data === YT.PlayerState.PLAYING && saltar) {
           // El Mix a veces empieza con la misma canción que ya sonó: la saltamos
           const id = player.getVideoData?.()?.video_id;
@@ -93,7 +109,13 @@ function poner(url) {
   musica = { url }; guardar('musica', musica);
   if (!ytListo) return;
   clearTimeout(revisar); saltar = null;
-  if (y.list) {
+  if (DIRECTO && saltarA && y.v && !y.list) {
+    // Otra canción: Mix de YouTube a partir de la escogida, y se brinca a una del medio
+    esMix = true;
+    player.loadPlaylist({ listType: 'playlist', list: 'RD' + y.v, index: 0 });
+    player.setLoop?.(false);
+    revisar = setTimeout(() => { const pl = player.getPlaylist?.(); if (!pl || !pl.length) { saltarA = 0; player.loadVideoById(y.v); } }, 8000);
+  } else if (y.list) {
     // Una lista que la persona escogió (o un Mix de YouTube)
     esMix = /^RD/.test(y.list);
     player.loadPlaylist({ listType: 'playlist', list: y.list, index: 0 });
@@ -141,10 +163,17 @@ function avisar(error) {
   canal.postMessage({ estado: { titulo, sonando, empezado, productos: productos.length, hojaFalla, internet: navigator.onLine, ...ajustes, url: musica?.url || '' }, error });
 }
 // Si ya hay otra pantalla de TV abierta, esta nueva se apaga (la vieja es la que está en el Vizio)
+// En modo directo es al revés: cada vez que la computadora manda un cambio, la TV abre una página nueva y la vieja se apaga.
 const miId = Date.now() + Math.random();
-canal.postMessage({ tvHola: miId });
-function apagar() { apagada = true; try { player?.pauseVideo(); } catch (e) {} clearTimeout(timer); $('dup').hidden = false; $('start').hidden = true; }
+canal.postMessage(DIRECTO ? { tvNueva: miId } : { tvHola: miId });
+function apagar() {
+  apagada = true; clearTimeout(timer);
+  try { if (DIRECTO) player?.destroy(); else player?.pauseVideo(); } catch (e) {}
+  $('start').hidden = true;
+  if (!DIRECTO) $('dup').hidden = false;
+}
 canal.onmessage = ({ data: m }) => {
+  if (m && m.tvNueva && m.tvNueva !== miId) { if (DIRECTO && !apagada) apagar(); return; }
   if (m && m.tvHola && m.tvHola !== miId && !apagada) { canal.postMessage({ tvYaEsta: m.tvHola }); return; }
   if (m && m.tvYaEsta === miId) { apagar(); return; }
   if (apagada || !m || !m.cmd) return;
@@ -164,6 +193,13 @@ canal.onmessage = ({ data: m }) => {
 setInterval(avisar, 3000);
 
 /* ---------- empezar ---------- */
+if (DIRECTO) {
+  // La TV no tiene ratón: empieza sola
+  $('start').hidden = true; empezado = true; quiere = !pausado;
+  // Una vez al día (4 de la mañana) se refresca sola para que la TV no se ponga lenta con las horas
+  const desde = Date.now();
+  setInterval(() => { if (new Date().getHours() === 4 && Date.now() - desde > 2 * 3600e3 && !apagada) location.reload(); }, 10 * 60e3);
+}
 $('go').onclick = async () => {
   $('start').hidden = true; empezado = true;
   prenderPantalla();
@@ -180,4 +216,4 @@ $('go').onclick = async () => {
 }
 
 // Si alguien va a cerrar o recargar la pestaña de la TV, Chrome pregunta antes (cerrarla corta la transmisión)
-addEventListener('beforeunload', e => { if (empezado) { e.preventDefault(); e.returnValue = ''; } });
+addEventListener('beforeunload', e => { if (empezado && !new URLSearchParams(location.search).has('directo')) { e.preventDefault(); e.returnValue = ''; } });

@@ -6,7 +6,7 @@
 <title>🎛️ Control de la TV</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css?v=15">
+<link rel="stylesheet" href="estilo.css?v=16">
 </head>
 <body class="ctl">
 <header>
@@ -16,8 +16,15 @@
 <main>
   <p class="alerta" id="alerta" hidden></p>
 
-  <section id="pasos">
+  <section id="directo">
     <h2>Para prender la TV</h2>
+    <button class="grande main enorme" id="dPrender">📺 Prender la TV</button>
+    <p class="destado" id="dEstado">Toque el botón. Sale una lista: toque <b>Oficina</b>. Listo.</p>
+    <p class="hint" id="dAyuda">La TV pone sola los productos y la música. Después puede cerrar Chrome o apagar la computadora: la TV sigue sola.</p>
+  </section>
+
+  <section id="pasos" class="plegada">
+    <details id="dePestana"><summary>¿No funcionó? Use la otra forma (con la pestaña de Chrome)</summary>
     <ol class="pasos">
       <li id="p1"><span class="num">1</span><div><b>Abra la pantalla de la TV</b>
         <button class="grande main" id="abrir">Abrir la pantalla de la TV</button>
@@ -34,6 +41,8 @@
           </ol>
         </details></div></li>
     </ol>
+    <p class="hint">Con esta forma la computadora tiene que quedarse prendida y con la pestaña abierta.</p>
+    </details>
   </section>
 
   <section>
@@ -101,6 +110,8 @@
     <details>
       <summary>¿Algo no funciona?</summary>
       <ul class="ayuda">
+        <li><b>Al tocar "Prender la TV" no sale "Oficina":</b> prenda la TV y espere 1 minuto. La computadora y la TV deben estar en el mismo wifi. Si sigue sin salir, use la otra forma (con la pestaña).</li>
+        <li><b>La TV se quedó en la pantalla de inicio del Vizio:</b> toque otra vez "📺 Prender la TV".</li>
         <li><b>No suena nada:</b> vaya a la pestaña de la TV y toque EMPEZAR. Revise que el volumen de la TV no esté en cero.</li>
         <li><b>En la lista de Transmitir no sale "Oficina":</b> prenda la TV y espere 1 minuto. En Mac: Configuración del Sistema → Privacidad y seguridad → <b>Red local</b> → active <b>Google Chrome</b>, y abra Chrome de nuevo.</li>
         <li><b>Para que la transmisión nunca se corte:</b> la computadora nunca en reposo, la TV sin apagado automático, y no cierre la pestaña 📺 TV (ahora Chrome pregunta antes de cerrarla).</li>
@@ -122,6 +133,8 @@
     <details>
       <summary>Más opciones</summary>
       <label class="chk"><input type="checkbox" id="mini"> Mostrar el video chiquito en la esquina</label>
+      <p><button class="grande" id="dForzar">🔁 La TV se ve pero no suena: probar de otra manera</button></p>
+      <p><button class="grande" id="dApagar">⏹ Quitar la página de la TV</button></p>
     </details>
   </section>
 </main>
@@ -158,8 +171,9 @@
   <h2>🗑 Borrar producto</h2><p id="bTexto"></p>
   <div class="ctrl"><button class="grande rojo" id="bSi">Sí, borrar</button><button class="grande" id="bNo">No</button></div>
 </div></div>
-<script src="comun.js?v=15"></script>
-<script src="inicio.js?v=15"></script>
-<script src="productos.js?v=15"></script>
+<script src="comun.js?v=16"></script>
+<script src="inicio.js?v=16"></script>
+<script src="productos.js?v=16"></script>
+<script src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1"></script>
 </body>
 </html>
