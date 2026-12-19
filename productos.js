@@ -1,7 +1,7 @@
 // Editor fácil de productos (guarda en la hoja de Google por medio del programita de Emilio, con PIN)
 {
 const $ = i => document.getElementById(i);
-let lista = [], editando = null, etiqueta = '', fotoUrl = '', subiendo = false;
+let lista = [], editando = null, etiqueta = '', fotoUrl = '', subiendo = false, subida = 0;
 const ETIQUETAS = ['', 'Oferta', 'Nuevo', 'Más vendido', 'Últimos'];
 
 function aviso(t) { const e = $('toast'); e.textContent = t; e.hidden = false; clearTimeout(aviso.t); aviso.t = setTimeout(() => e.hidden = true, 3500); }
@@ -38,6 +38,26 @@ function pintar() {
   }).join('') : '<p class="hint">Todavía no hay productos. Toque "Agregar producto".</p>';
 }
 
+// Precio escrito por la persona -> número limpio. "499,99" es 499.99; "1,299" es 1299.
+function numero(v) {
+  v = String(v ?? '').replace(/[$\s]/g, '');
+  if (/^\d+,\d{1,2}$/.test(v)) v = v.replace(',', '.');
+  else v = v.replace(/,/g, '');
+  return v;
+}
+// Avisa a la TV que lea los productos otra vez (en modo directo va por la línea en vivo)
+const avisarTV = () => { if (window.tvRecargar) window.tvRecargar(); else canal.postMessage({ cmd: 'recargar' }); };
+// Si la clave guardada ya no sirve (la cambiaron), la pide otra vez y repite lo que se estaba haciendo
+async function conPin(fn) {
+  try { return await fn(); }
+  catch (e) {
+    if (e.message !== 'pin') throw e;
+    aviso('La clave cambió. Escríbala otra vez.');
+    if (!(await pedirPin())) throw new Error('sinpin');
+    return await fn();
+  }
+}
+
 // PIN: se pide una vez en cada computadora o celular
 function pedirPin() {
   return new Promise(res => {
@@ -55,10 +75,11 @@ function pedirPin() {
 function abrir(p) {
   editando = p;
   $('eTitulo').textContent = p ? 'Cambiar producto' : 'Producto nuevo';
-  $('eNombre').value = p?.nombre || ''; $('ePrecio').value = (p?.precio || '').replace(/[$,]/g, '');
-  $('eAntes').value = (p?.antes || '').replace(/[$,]/g, ''); $('eNota').value = p?.nota || '';
+  $('eNombre').value = String(p?.nombre ?? ''); $('ePrecio').value = numero(p?.precio);
+  $('eAntes').value = numero(p?.antes); $('eNota').value = String(p?.nota ?? '');
+  subiendo = false; subida++; vistaPrecio();
   $('eMostrar').checked = !p || !/^no$/i.test(p.mostrar);
-  etiqueta = p?.etiqueta || ''; fotoUrl = p?.foto || ''; $('eFotoUrl').value = '';
+  etiqueta = String(p?.etiqueta ?? ''); fotoUrl = String(p?.foto ?? ''); $('eFotoUrl').value = '';
   pintarEtiquetas(); pintarFoto();
   $('editor').hidden = false; $('eNombre').focus();
 }
@@ -81,30 +102,48 @@ async function achicar(archivo) {
 
 $('eArchivo').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const mia = ++subida; // si cierran o cambian de producto mientras sube, esta foto ya no se usa
   subiendo = true; $('eFoto').innerHTML = '<span>Subiendo foto…</span>';
-  try { const j = await api({ accion: 'foto', imagen: await achicar(f) }); fotoUrl = j.url; pintarFoto(); }
-  catch (err) { aviso('No se pudo subir la foto. Pruebe otra vez.'); pintarFoto(); }
-  subiendo = false;
+  try {
+    const j = await conPin(async () => api({ accion: 'foto', imagen: await achicar(f) }));
+    if (mia !== subida || $('editor').hidden) return;
+    fotoUrl = j.url; pintarFoto();
+  } catch (err) {
+    if (mia !== subida) return;
+    if (err.message !== 'sinpin') aviso('No se pudo subir la foto. Pruebe otra vez, o use una foto más chica.');
+    pintarFoto();
+  } finally { if (mia === subida) subiendo = false; }
 };
 $('eFotoUrl').oninput = e => { const v = e.target.value.trim(); if (/^https:\/\//.test(v)) { fotoUrl = v; pintarFoto(); } };
 $('eQuitarFoto').onclick = () => { fotoUrl = ''; pintarFoto(); };
 $('eEtiq').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { etiqueta = b.dataset.t; pintarEtiquetas(); } };
-$('eCancelar').onclick = () => { $('editor').hidden = true; };
+$('eCancelar').onclick = () => { $('editor').hidden = true; subida++; subiendo = false; };
+// Muestra cómo se va a ver el precio en la TV mientras lo escriben
+function vistaPrecio() {
+  const v = numero($('ePrecio').value), a = numero($('eAntes').value), ok = v && isFinite(Number(v));
+  $('eVista').textContent = ok ? 'En la TV se verá: ' + dinero(v) + (a && isFinite(Number(a)) ? ' (antes ' + dinero(a) + ')' : '') : (v ? '⚠️ Ponga solo números. Ejemplo: 499 o 499.99' : '');
+  $('eVista').classList.toggle('mal', !!v && !ok);
+}
+$('ePrecio').oninput = $('eAntes').oninput = vistaPrecio;
 
 $('eForm').onsubmit = async e => {
   e.preventDefault();
   if (subiendo) { aviso('Espere a que termine de subir la foto.'); return; }
-  const nombre = $('eNombre').value.trim(), precio = $('ePrecio').value.trim().replace(/[$,\s]/g, '');
+  const nombre = $('eNombre').value.trim(), precio = numero($('ePrecio').value);
   if (!nombre) { aviso('Falta el nombre del producto.'); $('eNombre').focus(); return; }
   if (!precio || !isFinite(Number(precio))) { aviso('Ponga el precio solo con números. Ejemplo: 499'); $('ePrecio').focus(); return; }
-  const antes = $('eAntes').value.trim().replace(/[$,\s]/g, '');
+  const antes = numero($('eAntes').value);
   const datos = { nombre, precio, antes: isFinite(Number(antes)) ? antes : '', etiqueta, nota: $('eNota').value.trim(), foto: fotoUrl, mostrar: $('eMostrar').checked ? 'SI' : 'NO' };
   $('eGuardar').disabled = true; $('eGuardar').textContent = 'Guardando…';
   try {
-    await api({ accion: 'guardar', fila: editando?.fila || 0, nombreAntes: editando?.nombre, datos });
-    $('editor').hidden = true; aviso('✅ Guardado. Sale en la TV en unos segundos.');
-    canal.postMessage({ cmd: 'recargar' }); cargar();
-  } catch (err) { aviso(err.message === 'cambio' ? 'Alguien cambió la lista. Vuelva a intentarlo.' : 'No se pudo guardar. Revise el internet.'); cargar(); }
+    await conPin(() => api({ accion: 'guardar', fila: editando?.fila || 0, nombreAntes: editando?.nombre, datos }));
+    $('editor').hidden = true; aviso('✅ Guardado. Sale en la TV en menos de 1 minuto.');
+    avisarTV(); cargar();
+  } catch (err) {
+    // El editor se queda abierto para no perder lo escrito
+    if (err.message !== 'sinpin') aviso(err.message === 'cambio' ? 'Alguien cambió la lista. Toque Guardar otra vez.' : 'No se pudo guardar. Revise el internet y toque Guardar otra vez.');
+    cargar();
+  }
   $('eGuardar').disabled = false; $('eGuardar').textContent = '💾 Guardar';
 };
 
@@ -117,8 +156,8 @@ $('plist').onclick = async e => {
     $('borrarBox').hidden = false;
     $('bSi').onclick = async () => {
       $('borrarBox').hidden = true;
-      try { await api({ accion: 'borrar', fila: p.fila, nombreAntes: p.nombre }); aviso('Borrado.'); canal.postMessage({ cmd: 'recargar' }); }
-      catch (err) { aviso('No se pudo borrar. Vuelva a intentarlo.'); }
+      try { await conPin(() => api({ accion: 'borrar', fila: p.fila, nombreAntes: p.nombre })); aviso('Borrado.'); avisarTV(); }
+      catch (err) { if (err.message !== 'sinpin') aviso('No se pudo borrar. Vuelva a intentarlo.'); }
       cargar();
     };
     $('bNo').onclick = () => { $('borrarBox').hidden = true; };
@@ -127,12 +166,12 @@ $('plist').onclick = async e => {
   if (b.dataset.a === 'ver') {
     const mostrar = /^no$/i.test(p.mostrar) ? 'SI' : 'NO';
     b.disabled = true;
-    try { await api({ accion: 'guardar', fila: p.fila, nombreAntes: p.nombre, datos: { ...p, mostrar } }); aviso(mostrar === 'SI' ? 'Ya se ve en la TV.' : 'Escondido de la TV.'); canal.postMessage({ cmd: 'recargar' }); }
-    catch (err) { aviso('No se pudo cambiar. Vuelva a intentarlo.'); }
+    try { await conPin(() => api({ accion: 'guardar', fila: p.fila, nombreAntes: p.nombre, datos: { ...p, mostrar } })); aviso(mostrar === 'SI' ? 'Ya se ve en la TV (en menos de 1 minuto).' : 'Escondido de la TV.'); avisarTV(); }
+    catch (err) { if (err.message !== 'sinpin') aviso('No se pudo cambiar. Vuelva a intentarlo.'); }
     cargar();
   }
 };
 $('padd').onclick = async () => { if (await pedirPin()) abrir(null); };
-$('precargar').onclick = () => { cargar(); canal.postMessage({ cmd: 'recargar' }); aviso('Actualizando…'); };
+$('precargar').onclick = () => { cargar(); avisarTV(); aviso('Listo. La TV lee los productos otra vez (menos de 1 minuto).'); };
 cargar();
 }

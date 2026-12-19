@@ -235,7 +235,7 @@ function pintarDirecto() {
   const al = $('alerta');
   if (viva && e.internet === false) { al.textContent = '⚠️ La TV no tiene internet. La música y los productos vuelven solos cuando regrese.'; al.hidden = false; }
   else if (viva && e.hojaFalla) { al.textContent = '⚠️ La TV no pudo leer la hoja de productos. Mientras tanto siguen saliendo los productos de antes.'; al.hidden = false; }
-  else al.hidden = true;
+  else if (!al.classList.contains('fijo')) al.hidden = true;
   const v = sesion.getVolume?.(); if (typeof v === 'number') $('volv').textContent = Math.round(v * 100);
   if (document.activeElement !== $('secs')) { $('secs').value = D.s; $('secsv').textContent = D.s; }
   $('mini').checked = !!D.mini;
@@ -253,7 +253,7 @@ function pintar() {
   const al = $('alerta');
   if (hay && est && est.internet === false) { al.textContent = '⚠️ La computadora no tiene internet. La música y los productos vuelven solos cuando regrese.'; al.hidden = false; }
   else if (hay && est && est.hojaFalla) { al.textContent = '⚠️ La TV no pudo leer la hoja de productos. Revise el internet. Mientras tanto siguen saliendo los productos de antes.'; al.hidden = false; }
-  else al.hidden = true;
+  else if (!al.classList.contains('fijo')) al.hidden = true;
   if (!hay || !est) { $('atit').textContent = 'Nada todavía. Primero haga los pasos de arriba.'; $('aico').textContent = '🔇'; return; }
   $('atit').textContent = est.titulo || 'Nada todavía. Escoja un estilo abajo.';
   $('aico').textContent = est.sonando ? '🎵' : (est.titulo ? '⏸' : '🔇');
@@ -272,10 +272,19 @@ function pintar() {
 setInterval(pintar, 2000);
 pintar();
 mandar('hola');
-}
-
 // Botones de copiar en "Preparar esta computadora"
 document.querySelectorAll('[data-copiar]').forEach(b => b.onclick = async () => {
   try { await navigator.clipboard.writeText($(b.dataset.copiar).textContent); toast('Copiado. Ahora péguelo donde dice.'); }
   catch (e) { toast('No se pudo copiar. Selecciónelo con el ratón y copie.'); }
 });
+// El editor de productos usa esto para que la TV lea los cambios ya (por la pestaña o por la línea en vivo)
+window.tvRecargar = () => mandar('recargar');
+// Si no es Google Chrome, "Prender la TV" no puede funcionar: se avisa claro
+setTimeout(() => {
+  if (castCtx) return;
+  const al = $('alerta');
+  al.innerHTML = '⚠️ Para mandar a la TV, abra esta página en <b>Google Chrome</b> (no en Safari ni Edge). <button type="button" id="copiarLink">📋 Copiar el enlace</button>';
+  al.hidden = false; al.classList.add('fijo');
+  $('copiarLink').onclick = async () => { try { await navigator.clipboard.writeText(location.href); toast('Copiado. Abra Chrome y péguelo arriba.'); } catch (e) { toast('Copie el enlace de arriba y péguelo en Chrome.'); } };
+}, 8000);
+}

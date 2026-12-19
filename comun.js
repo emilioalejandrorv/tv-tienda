@@ -28,14 +28,24 @@ function csv(texto) {
   return filas;
 }
 
+// La TV lee los productos del mismo programita que usa el editor (así ve lo mismo que se guardó).
+// Si el programita no contesta, lee la hoja directo como antes.
 async function cargarProductos() {
+  const limpiar = lista => lista
+    .map(f => ({ mostrar: String(f.mostrar ?? '').trim(), nombre: String(f.nombre ?? '').trim(), precio: String(f.precio ?? '').trim(), antes: String(f.antes ?? '').trim(), etiqueta: String(f.etiqueta ?? '').trim(), nota: String(f.nota ?? '').trim(), foto: String(f.foto ?? '').trim() }))
+    .filter(p => p.nombre && !/^no$/i.test(p.mostrar));
+  try {
+    const ctl = new AbortController(), tt = setTimeout(() => ctl.abort(), 20000);
+    const r = await fetch(API + '?t=' + Date.now(), { cache: 'no-store', signal: ctl.signal });
+    clearTimeout(tt);
+    const j = await r.json();
+    if (Array.isArray(j.productos)) return limpiar(j.productos);
+  } catch (e) {}
   const r = await fetch(HOJA_CSV + '&t=' + Date.now(), { cache: 'no-store' });
   if (!r.ok) throw new Error('hoja ' + r.status);
   const filas = csv(await r.text());
   if (filas.length && /mostrar/i.test(filas[0][0] || '')) filas.shift();
-  return filas
-    .map(f => ({ mostrar: (f[0] || '').trim(), nombre: (f[1] || '').trim(), precio: (f[2] || '').trim(), antes: (f[3] || '').trim(), etiqueta: (f[4] || '').trim(), nota: (f[5] || '').trim(), foto: (f[6] || '').trim() }))
-    .filter(p => p.nombre && !/^no$/i.test(p.mostrar));
+  return limpiar(filas.map(f => ({ mostrar: f[0], nombre: f[1], precio: f[2], antes: f[3], etiqueta: f[4], nota: f[5], foto: f[6] })));
 }
 
 const dinero = v => {

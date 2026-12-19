@@ -31,7 +31,7 @@ function pintar() {
     <div class="pic">${/^https:\/\//.test(p.foto) ? `<img src="${esc(p.foto)}" alt="" onerror="this.closest('.slide').classList.add('sinfoto')">` : ''}</div>
     <div class="info">${p.etiqueta ? `<span class="badge">${esc(p.etiqueta)}</span>` : ''}
       <h2 class="name">${esc(p.nombre)}</h2>
-      <div class="price">${dinero(p.precio)}${p.antes ? `<span class="old">${dinero(p.antes)}</span>` : ''}</div>
+      <div class="price" style="--n:${Math.max(4, String(p.precio).replace(/[^\d]/g, '').length + 3)}">${dinero(p.precio)}${p.antes ? `<span class="old">Antes ${dinero(p.antes)}</span>` : ''}</div>
       ${p.nota ? `<div class="note">${esc(p.nota)}</div>` : ''}</div></div>`).join('');
   $('dots').innerHTML = n > 1 ? productos.map((p, i) => `<i${anim('punto', i)}></i>`).join('') : '';
   const pr = $('prog');
