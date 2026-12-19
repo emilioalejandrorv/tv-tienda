@@ -121,14 +121,20 @@ function nuevoMix() {
 }
 
 /* ---------- mensajes con la pestaña Control ---------- */
+let apagada = false;
 function avisar(error) {
+  if (apagada) return;
   let titulo = '', sonando = false;
   try { if (ytListo) { titulo = player.getVideoData()?.title || ''; sonando = player.getPlayerState() === YT.PlayerState.PLAYING; } } catch (e) {}
   $('now').textContent = sonando && titulo ? '♪ ' + titulo : '';
   canal.postMessage({ estado: { titulo, sonando, empezado, productos: productos.length, ...ajustes, url: musica?.url || '' }, error });
 }
+const miId = Date.now() + Math.random();
+canal.postMessage({ tvNueva: miId });
 canal.onmessage = ({ data: m }) => {
-  if (!m || !m.cmd) return;
+  // Si se abre otra pantalla de TV, esta se apaga para que no suene la música dos veces
+  if (m && m.tvNueva && m.tvNueva !== miId) { apagada = true; try { player?.pauseVideo(); } catch (e) {} clearTimeout(timer); $('dup').hidden = false; return; }
+  if (apagada || !m || !m.cmd) return;
   if (m.cmd === 'poner') poner(m.url);
   else if (m.cmd === 'pausa' && ytListo) player.pauseVideo();
   else if (m.cmd === 'seguir' && ytListo) { if (player.getPlayerState() === -1 && musica) poner(musica.url); else player.playVideo(); }

@@ -3,26 +3,104 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TV de la tienda</title>
+<title>🎛️ Control de la TV</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css?v=5">
+<link rel="stylesheet" href="estilo.css?v=6">
 </head>
-<body class="tv">
-<div id="slides"></div>
-<div class="prog" id="prog"></div>
-<div class="bar"><span>Pregunte por estos productos <b>aquí</b></span><span class="now" id="now"></span><span class="dots" id="dots"></span></div>
-<div id="msg">Cargando productos…</div>
-<div id="yt"><div id="player"></div></div>
-<div id="start">
-  <div>
-    <h1>TV de la tienda</h1>
-    <p>Toque <b>Empezar</b> una vez. Luego abra la pestaña de <b>Control</b> para poner música de YouTube.</p>
-    <button id="go">Empezar</button>
-    <p><a href="control.html" target="_blank">Abrir pestaña de Control</a></p>
-  </div>
-</div>
-<script src="comun.js?v=5"></script>
-<script src="tv.js?v=5"></script>
+<body class="ctl">
+<header>
+  <h1>TV de la tienda</h1>
+  <p>Siga los pasos en orden. Esta pestaña es el control: déjela abierta.</p>
+</header>
+<main>
+
+  <section id="pasos">
+    <h2>Para prender la TV</h2>
+    <ol class="pasos">
+      <li id="p1"><span class="num">1</span><div><b>Abra la pantalla de la TV</b>
+        <button class="grande main" id="abrir">Abrir la pantalla de la TV</button>
+        <small id="p1t">Se abre en otra pestaña. No la cierre.</small></div></li>
+      <li id="p2"><span class="num">2</span><div><b>En esa pestaña, toque el botón naranja <u>EMPEZAR</u></b>
+        <small id="p2t">Luego vuelva a esta pestaña.</small></div></li>
+      <li id="p3"><span class="num">3</span><div><b>Mándela al Vizio</b>
+        <small>En la pestaña de la TV: <b>clic derecho</b> en cualquier parte → <b>Transmitir…</b> → toque el nombre del <b>Vizio</b>.<br>Si pregunta "Fuentes", escoja <b>Transmitir pestaña</b>.</small></div></li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Música</h2>
+    <div class="ahora" id="ahora">
+      <span class="ico" id="aico">🔇</span>
+      <div><small>Sonando ahora</small><b id="atit">Nada todavía. Escoja un estilo abajo.</b></div>
+    </div>
+    <div class="ctrl">
+      <button class="grande" id="play">⏸ Pausar</button>
+      <button class="grande" id="sig">⏭ Otra canción</button>
+    </div>
+    <div class="ctrl vol">
+      <button class="grande" id="vmenos" aria-label="Bajar volumen">🔉 Más bajito</button>
+      <span class="volnum"><b id="volv">60</b><small>volumen</small></span>
+      <button class="grande" id="vmas" aria-label="Subir volumen">🔊 Más alto</button>
+    </div>
+
+    <h3>¿Qué música quiere?</h3>
+    <div class="estilos" id="estilos"></div>
+    <p class="hint">Toque un estilo y empieza a sonar. Cuando se acaba, siguen solas canciones parecidas.</p>
+
+    <details class="otra">
+      <summary>Poner una canción que yo escoja de YouTube</summary>
+      <ol class="mini">
+        <li><a href="https://www.youtube.com" target="_blank" rel="noopener">Abra YouTube aquí</a> y busque la canción.</li>
+        <li>Ábrala y copie el enlace de arriba (la barra de dirección).</li>
+        <li>Péguelo aquí abajo y toque <b>Poner</b>.</li>
+      </ol>
+      <form id="f" class="linea">
+        <input type="text" id="url" placeholder="Pegue aquí el enlace de YouTube" autocomplete="off">
+        <button class="main" type="submit">Poner</button>
+      </form>
+      <div id="recientes"></div>
+    </details>
+  </section>
+
+  <section>
+    <h2>Qué se ve en la TV</h2>
+    <div class="ctrl">
+      <button class="grande modo" id="mCar">🖼 Los productos</button>
+      <button class="grande modo" id="mVid">📺 El video grande</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Productos y precios</h2>
+    <p>Se cambian en una hoja de Google, también desde el celular. Para esconder un producto, escriba <b>NO</b> en la columna "Mostrar".</p>
+    <div class="ctrl">
+      <a class="btn grande main" id="hoja" target="_blank" rel="noopener">✏️ Cambiar productos o precios</a>
+      <button class="grande" id="recargar">🔄 Poner los cambios en la TV ya</button>
+    </div>
+    <p class="hint" id="nprod"></p>
+  </section>
+
+  <section>
+    <details>
+      <summary>¿Algo no funciona?</summary>
+      <ul class="ayuda">
+        <li><b>No suena nada:</b> vaya a la pestaña de la TV y toque EMPEZAR. Revise que el volumen del Vizio no esté en cero.</li>
+        <li><b>La TV no muestra nada:</b> repita el paso 3 (clic derecho → Transmitir → Vizio). La TV y la computadora deben estar en el mismo wifi.</li>
+        <li><b>Dice "No encuentro la pantalla de la TV":</b> toque "Abrir la pantalla de la TV" del paso 1.</li>
+        <li><b>Una canción no suena:</b> toque "Otra canción".</li>
+        <li><b>La computadora se apagó o se reinició:</b> abra este mismo enlace y repita los 3 pasos. La música y los productos se acuerdan solos.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>Más opciones</summary>
+      <div class="linea"><label for="secs">Segundos que dura cada producto: <b id="secsv">8</b></label><input type="range" id="secs" min="4" max="30" step="1" value="8"></div>
+      <label class="chk"><input type="checkbox" id="mini"> Mostrar el video chiquito en la esquina</label>
+    </details>
+  </section>
+</main>
+<div id="toast" hidden></div>
+<script src="comun.js?v=6"></script>
+<script src="inicio.js?v=6"></script>
 </body>
 </html>
