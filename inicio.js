@@ -32,7 +32,7 @@ function listo() {
 
 $('abrir').onclick = () => {
   if (Date.now() - ultimo < 7000) { toast('La pantalla de la TV ya está abierta: es la pestaña "📺 TV - no cerrar" de arriba.'); return; }
-  window.open('tv.html?v=7', '_blank');
+  window.open('tv.html?v=8', '_blank');
 };
 $('hoja').href = HOJA_EDITAR;
 

@@ -9,8 +9,8 @@ let player = null, ytListo = false;
 /* ---------- carrusel ---------- */
 function pintar() {
   $('msg').hidden = productos.length > 0;
-  $('slides').innerHTML = productos.map(p => `<div class="slide">
-    <div class="pic">${/^https:\/\//.test(p.foto) ? `<img src="${esc(p.foto)}" alt="">` : ''}</div>
+  $('slides').innerHTML = productos.map(p => `<div class="slide${/^https:\/\//.test(p.foto) ? '' : ' sinfoto'}">
+    <div class="pic">${/^https:\/\//.test(p.foto) ? `<img src="${esc(p.foto)}" alt="" onerror="this.closest('.slide').classList.add('sinfoto')">` : ''}</div>
     <div class="info">${p.etiqueta ? `<span class="badge">${esc(p.etiqueta)}</span>` : ''}
       <h2 class="name">${esc(p.nombre)}</h2>
       <div class="price">${dinero(p.precio)}${p.antes ? `<span class="old">${dinero(p.antes)}</span>` : ''}</div>
@@ -75,6 +75,7 @@ window.onYouTubeIframeAPIReady = () => {
       onError: () => {
         const pl = player.getPlaylist?.();
         if (pl && pl.length) { if (esMix && player.getPlaylistIndex() >= pl.length - 1) nuevoMix(); else player.nextVideo(); avisar('Una canción no se pudo poner; pasé a la siguiente.'); }
+        else if (esMix) { nuevoMix(); avisar('Esa canción no se deja poner fuera de YouTube. Puse canciones parecidas.'); }
         else avisar('Ese video no se puede poner fuera de YouTube. Pruebe otro.');
       }
     }
@@ -88,6 +89,7 @@ function cargarYT() {
 cargarYT();
 
 function poner(url) {
+  quiere = true;
   const y = enlaceYT(url);
   if (!y) { avisar('Ese enlace no parece de YouTube.'); return; }
   musica = { url }; guardar('musica', musica);
@@ -105,7 +107,18 @@ function poner(url) {
   }
   player.setVolume(ajustes.vol);
 }
-let esMix = false, revisar = null, saltar = null;
+let esMix = false, revisar = null, saltar = null, quiere = false, fallas = 0;
+// Vigilante: si la música debía sonar y se cayó (por ejemplo se fue el internet), la vuelve a poner sola
+function vigilar() {
+  if (apagada || !empezado || !quiere || !musica || !ytListo) { fallas = 0; return; }
+  const st = player.getPlayerState();
+  if (st === YT.PlayerState.PLAYING || st === YT.PlayerState.BUFFERING) { fallas = 0; return; }
+  fallas++;
+  if (fallas === 1) player.playVideo();
+  else if (fallas >= 2) { fallas = 0; poner(musica.url); }
+}
+setInterval(vigilar, 30000);
+addEventListener('online', () => setTimeout(() => { fallas = 1; vigilar(); actualizar(); }, 3000));
 // Arranca un Mix de YouTube a partir de la canción actual, para que la música nunca pare
 function nuevoMix() {
   const id = player.getVideoData?.()?.video_id;
@@ -138,8 +151,8 @@ canal.onmessage = ({ data: m }) => {
   if (m && m.tvYaEsta === miId) { apagar(); return; }
   if (apagada || !m || !m.cmd) return;
   if (m.cmd === 'poner') poner(m.url);
-  else if (m.cmd === 'pausa' && ytListo) player.pauseVideo();
-  else if (m.cmd === 'seguir' && ytListo) { if (player.getPlayerState() === -1 && musica) poner(musica.url); else player.playVideo(); }
+  else if (m.cmd === 'pausa' && ytListo) { quiere = false; player.pauseVideo(); }
+  else if (m.cmd === 'seguir' && ytListo) { quiere = true; if (player.getPlayerState() === -1 && musica) poner(musica.url); else player.playVideo(); }
   else if (m.cmd === 'siguiente' && ytListo) { const pl = player.getPlaylist?.(); if ((!pl || !pl.length || player.getPlaylistIndex() >= pl.length - 1) && esMix) nuevoMix(); else player.nextVideo(); }
   else if (m.cmd === 'anterior' && ytListo) player.previousVideo();
   else if (m.cmd === 'vol') { ajustes.vol = Number(m.valor); if (ytListo) player.setVolume(ajustes.vol); }
@@ -155,11 +168,9 @@ setInterval(avisar, 3000);
 /* ---------- empezar ---------- */
 $('go').onclick = async () => {
   $('start').hidden = true; empezado = true;
-  try { await document.documentElement.requestFullscreen(); } catch (e) {}
+  prenderPantalla();
   if (ytListo && musica) poner(musica.url);
   avisar();
 };
-document.addEventListener('dblclick', async () => {
-  try { document.fullscreenElement ? await document.exitFullscreen() : await document.documentElement.requestFullscreen(); } catch (e) {}
-});
+
 }

@@ -63,3 +63,15 @@ function enlaceYT(url) {
   if (list && !/^[\w-]{6,}$/.test(list)) list = null;
   return (v || list) ? { v, list } : null;
 }
+
+// Pide a la computadora que no apague la pantalla ni se duerma mientras esta pestaña está a la vista
+let candado = null;
+async function prenderPantalla() {
+  try {
+    if (!('wakeLock' in navigator) || document.visibilityState !== 'visible' || (candado && !candado.released)) return;
+    candado = await navigator.wakeLock.request('screen');
+  } catch (e) {}
+}
+document.addEventListener('visibilitychange', prenderPantalla);
+addEventListener('pointerdown', prenderPantalla);
+prenderPantalla();

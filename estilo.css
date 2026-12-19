@@ -94,3 +94,4 @@ details{margin-top:12px}
 summary{cursor:pointer;font-weight:700;font-size:17px;min-height:44px;display:flex;align-items:center}
 .mini{padding-left:22px}
 .ayuda{padding-left:20px}.ayuda li{margin:8px 0}
+.slide.sinfoto{grid-template-columns:1fr}.slide.sinfoto .pic{display:none}.slide.sinfoto .info{align-items:center;text-align:center}.slide.sinfoto .badge{align-self:center}
