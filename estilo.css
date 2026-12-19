@@ -98,3 +98,4 @@ summary{cursor:pointer;font-weight:700;font-size:17px;min-height:44px;display:fl
 .hora{white-space:nowrap;font-size:.85em;color:#fff}
 .alerta{background:#fff3bf;border:2px solid #f08c00;border-radius:14px;padding:14px 16px;font-weight:600;margin-top:20px}
 .primera{margin-top:8px}.primera summary{font-size:15px;min-height:36px;color:var(--or)}
+.pasos .mini{list-style:decimal;display:block;padding-left:22px;margin:8px 0 0}.pasos .mini li{display:list-item;border:0;padding:3px 0;border-radius:0;font-size:15px}.pasos .mini li b{display:inline;font-size:15px;margin:0}
