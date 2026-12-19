@@ -57,7 +57,7 @@ window.onYouTubeIframeAPIReady = () => {
     width: '100%', height: '100%',
     playerVars: { autoplay: 0, controls: 0, rel: 0, playsinline: 1, modestbranding: 1 },
     events: {
-      onReady: () => { ytListo = true; player.setVolume(ajustes.vol); if (empezado && musica) poner(musica.url); avisar(); },
+      onReady: () => { ytListo = true; window.tvPlayer = player; player.setVolume(ajustes.vol); if (empezado && musica) poner(musica.url); avisar(); },
       onStateChange: e => {
         if (e.data === YT.PlayerState.PLAYING && saltar) {
           // El Mix a veces empieza con la misma canción que ya sonó: la saltamos
