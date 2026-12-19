@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Control de la TV</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body class="ctl">
+<header>
+  <h1>Control de la TV</h1>
+  <p id="conex" class="estado">Buscando la pestaña TV…</p>
+</header>
+<main>
+  <section>
+    <h2>Música de YouTube</h2>
+    <p class="sonando" id="sonando">Nada sonando</p>
+    <form id="f" class="linea">
+      <input type="text" id="url" placeholder="Pegue aquí el enlace de YouTube (canción o lista)" autocomplete="off">
+      <button class="main" type="submit">Poner</button>
+    </form>
+    <p class="hint"><a href="https://www.youtube.com" target="_blank" rel="noopener">Abrir YouTube</a> en otra pestaña, buscar la música, copiar el enlace de arriba y pegarlo aquí.</p>
+    <div class="botones">
+      <button id="ant" aria-label="Anterior">⏮ Anterior</button>
+      <button id="play">⏯ Pausa / Seguir</button>
+      <button id="sig" aria-label="Siguiente">Siguiente ⏭</button>
+    </div>
+    <div class="linea"><label for="vol">Volumen <b id="volv">60</b></label><input type="range" id="vol" min="0" max="100" step="5" value="60"></div>
+    <h3>Puestas hace poco</h3>
+    <div id="recientes"></div>
+  </section>
+
+  <section>
+    <h2>Pantalla</h2>
+    <div class="botones">
+      <button id="mCar" class="modo">🖼 Carrusel</button>
+      <button id="mVid" class="modo">📺 Video grande</button>
+    </div>
+    <label class="chk"><input type="checkbox" id="mini"> Mostrar el video chiquito en la esquina (modo carrusel)</label>
+    <div class="linea"><label for="secs">Segundos por producto <b id="secsv">8</b></label><input type="range" id="secs" min="4" max="30" step="1" value="8"></div>
+  </section>
+
+  <section>
+    <h2>Productos</h2>
+    <p>Los productos están en una hoja de Google. Cambie ahí nombre, precio, foto, o ponga <b>NO</b> en "Mostrar" para esconder uno. La TV la revisa sola cada minuto.</p>
+    <div class="botones">
+      <a class="btn main" id="hoja" target="_blank" rel="noopener">Abrir hoja de productos</a>
+      <button id="recargar">Actualizar la TV ahora</button>
+    </div>
+    <p class="hint" id="nprod"></p>
+  </section>
+</main>
+<div id="toast" hidden></div>
+<script src="comun.js"></script>
+<script src="control.js"></script>
+</body>
+</html>

@@ -1,0 +1,122 @@
+// Pestaña TV: carrusel de productos + reproductor de YouTube
+{
+const $ = i => document.getElementById(i);
+let productos = [], idx = 0, timer = null, empezado = false;
+let ajustes = leer('ajustes', { secs: 8, modo: 'carrusel', mini: true, vol: 60 });
+let musica = leer('musica', null); // {url}
+let player = null, ytListo = false;
+
+/* ---------- carrusel ---------- */
+function pintar() {
+  $('msg').hidden = productos.length > 0;
+  $('slides').innerHTML = productos.map(p => `<div class="slide">
+    <div class="pic">${/^https:\/\//.test(p.foto) ? `<img src="${esc(p.foto)}" alt="">` : ''}</div>
+    <div class="info">${p.etiqueta ? `<span class="badge">${esc(p.etiqueta)}</span>` : ''}
+      <h2 class="name">${esc(p.nombre)}</h2>
+      <div class="price">${dinero(p.precio)}${p.antes ? `<span class="old">${dinero(p.antes)}</span>` : ''}</div>
+      ${p.nota ? `<div class="note">${esc(p.nota)}</div>` : ''}</div></div>`).join('');
+  $('dots').innerHTML = productos.map(() => '<i></i>').join('');
+  if (idx >= productos.length) idx = 0;
+  mostrar(idx);
+}
+function mostrar(i) {
+  const s = [...document.querySelectorAll('.slide')], d = [...document.querySelectorAll('.dots i')];
+  clearTimeout(timer);
+  if (!s.length) return;
+  idx = (i + s.length) % s.length;
+  s.forEach((e, k) => e.classList.toggle('on', k === idx));
+  d.forEach((e, k) => e.classList.toggle('on', k === idx));
+  const ms = Math.max(3, Number(ajustes.secs) || 8) * 1000, pr = $('prog');
+  pr.style.transition = 'none'; pr.style.width = '0'; void pr.offsetWidth;
+  pr.style.transition = `width ${ms}ms linear`; pr.style.width = '100%';
+  timer = setTimeout(() => mostrar(idx + 1), ms);
+}
+async function actualizar() {
+  try {
+    const nuevos = await cargarProductos();
+    if (JSON.stringify(nuevos) !== JSON.stringify(productos)) { productos = nuevos; pintar(); }
+    if (!productos.length) $('msg').textContent = 'No hay productos marcados para mostrar en la hoja.';
+  } catch (e) {
+    if (!productos.length) $('msg').textContent = 'No se pudo leer la hoja de productos. Revise el internet.';
+  }
+  avisar();
+}
+actualizar();
+setInterval(actualizar, 60000);
+
+/* ---------- modo y mini reproductor ---------- */
+function aplicarModo() {
+  document.body.classList.toggle('video', ajustes.modo === 'video');
+  document.body.classList.toggle('sinmini', !ajustes.mini);
+}
+aplicarModo();
+
+/* ---------- YouTube ---------- */
+window.onYouTubeIframeAPIReady = () => {
+  player = new YT.Player('player', {
+    width: '100%', height: '100%',
+    playerVars: { autoplay: 0, controls: 0, rel: 0, playsinline: 1, modestbranding: 1 },
+    events: {
+      onReady: () => { ytListo = true; player.setVolume(ajustes.vol); if (empezado && musica) poner(musica.url); avisar(); },
+      onStateChange: e => {
+        // Si es un solo video, al terminar vuelve a empezar
+        if (e.data === YT.PlayerState.ENDED) { const pl = player.getPlaylist?.(); if (!pl || !pl.length) player.playVideo(); }
+        avisar();
+      },
+      onError: () => { const pl = player.getPlaylist?.(); if (pl && pl.length) player.nextVideo(); avisar('Ese video no se puede poner fuera de YouTube. Pruebe otro.'); }
+    }
+  });
+};
+function cargarYT() {
+  if (window.YT || document.getElementById('ytapi')) return;
+  const s = document.createElement('script'); s.id = 'ytapi'; s.src = 'https://www.youtube.com/iframe_api';
+  document.head.appendChild(s);
+}
+cargarYT();
+
+function poner(url) {
+  const y = enlaceYT(url);
+  if (!y) { avisar('Ese enlace no parece de YouTube.'); return; }
+  musica = { url }; guardar('musica', musica);
+  if (!ytListo) return;
+  if (y.list) player.loadPlaylist({ listType: 'playlist', list: y.list, index: 0 });
+  else player.loadVideoById(y.v);
+  player.setLoop?.(true);
+  player.setVolume(ajustes.vol);
+}
+
+/* ---------- mensajes con la pestaña Control ---------- */
+function avisar(error) {
+  let titulo = '', sonando = false;
+  try { if (ytListo) { titulo = player.getVideoData()?.title || ''; sonando = player.getPlayerState() === YT.PlayerState.PLAYING; } } catch (e) {}
+  $('now').textContent = sonando && titulo ? '♪ ' + titulo : '';
+  canal.postMessage({ estado: { titulo, sonando, empezado, productos: productos.length, ...ajustes, url: musica?.url || '' }, error });
+}
+canal.onmessage = ({ data: m }) => {
+  if (!m || !m.cmd) return;
+  if (m.cmd === 'poner') poner(m.url);
+  else if (m.cmd === 'pausa' && ytListo) player.pauseVideo();
+  else if (m.cmd === 'seguir' && ytListo) { if (player.getPlayerState() === -1 && musica) poner(musica.url); else player.playVideo(); }
+  else if (m.cmd === 'siguiente' && ytListo) player.nextVideo();
+  else if (m.cmd === 'anterior' && ytListo) player.previousVideo();
+  else if (m.cmd === 'vol') { ajustes.vol = Number(m.valor); if (ytListo) player.setVolume(ajustes.vol); }
+  else if (m.cmd === 'modo') { ajustes.modo = m.valor; aplicarModo(); }
+  else if (m.cmd === 'mini') { ajustes.mini = !!m.valor; aplicarModo(); }
+  else if (m.cmd === 'secs') { ajustes.secs = Number(m.valor); mostrar(idx); }
+  else if (m.cmd === 'recargar') actualizar();
+  guardar('ajustes', ajustes);
+  setTimeout(avisar, 600);
+};
+setInterval(avisar, 3000);
+
+/* ---------- empezar ---------- */
+$('go').onclick = async () => {
+  $('start').hidden = true; empezado = true;
+  try { await document.documentElement.requestFullscreen(); } catch (e) {}
+  if (ytListo && musica) poner(musica.url);
+  avisar();
+};
+document.addEventListener('dblclick', async () => {
+  try { document.fullscreenElement ? await document.exitFullscreen() : await document.documentElement.requestFullscreen(); } catch (e) {}
+});
+}
