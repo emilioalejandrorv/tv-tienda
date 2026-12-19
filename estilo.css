@@ -136,3 +136,4 @@ summary{cursor:pointer;font-weight:700;font-size:17px;min-height:44px;display:fl
 .destado{font-size:18px;margin:14px 0 4px}
 #pasos.plegada>details>summary{font-weight:700;cursor:pointer;padding:6px 0}
 #pasos.plegada>details[open]>summary{margin-bottom:12px}
+.late{animation:late 1.6s ease-in-out infinite}

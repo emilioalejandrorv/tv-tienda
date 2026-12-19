@@ -66,7 +66,13 @@ window.onYouTubeIframeAPIReady = () => {
     width: '100%', height: '100%',
     playerVars: { autoplay: 0, controls: 0, rel: 0, playsinline: 1, modestbranding: 1 },
     events: {
-      onReady: () => { ytListo = true; window.tvPlayer = player; player.setVolume(ajustes.vol); if (empezado && musica && !pausado) poner(musica.url); avisar(); },
+      onReady: () => {
+        ytListo = true; window.tvPlayer = player; player.setVolume(ajustes.vol);
+        if (empezado && musica && !pausado) poner(musica.url);
+        // Botones que llegaron mientras el reproductor cargaba
+        cola.splice(0).forEach(m => { comando(m); if (m.id) setTimeout(() => reportar(m.id), 1500); });
+        avisar();
+      },
       onStateChange: e => {
         if (e.data === YT.PlayerState.PLAYING && saltarA) {
           // "Otra canción" en modo directo: brinca a otra canción de la lista
@@ -106,7 +112,7 @@ function poner(url) {
   quiere = true;
   const y = enlaceYT(url);
   if (!y) { avisar('Ese enlace no parece de YouTube.'); return; }
-  musica = { url }; guardar('musica', musica);
+  musica = { url }; guardar('musica', musica); pausado = false;
   if (!ytListo) return;
   clearTimeout(revisar); saltar = null;
   if (DIRECTO && saltarA && y.v && !y.list) {
@@ -182,7 +188,11 @@ canal.onmessage = ({ data: m }) => {
   comando(m);
 };
 // Hace lo que pide el Control (por esta computadora, o por la línea en vivo si la TV está en modo directo)
+const cola = [];
 function comando(m) {
+  // Si el reproductor todavía no está listo, el botón espera (y la TV contesta cuando lo haga)
+  if (!ytListo && /^(pausa|seguir|siguiente|anterior)$/.test(m.cmd)) { cola.push(m); return false; }
+  if (m.cmd === 'hola') return true;
   if (m.cmd === 'poner') poner(m.url);
   else if (m.cmd === 'pausa' && ytListo) { quiere = false; pausado = true; player.pauseVideo(); }
   else if (m.cmd === 'seguir' && ytListo) { quiere = true; pausado = false; if (player.getPlayerState() === -1 && musica) poner(musica.url); else player.playVideo(); }
@@ -194,34 +204,40 @@ function comando(m) {
   else if (m.cmd === 'secs') { ajustes.secs = Number(m.valor); pintar(); }
   else if (m.cmd === 'recargar') actualizar();
   guardar('ajustes', ajustes);
+  recordar();
   setTimeout(avisar, 600);
+  return true;
+}
+// En modo directo la dirección de la página guarda cómo está todo, así si la TV se recarga sola sigue igual
+function recordar() {
+  if (!DIRECTO) return;
+  try {
+    const q = new URLSearchParams(location.search);
+    q.set('m', musica?.url || ''); q.set('p', pausado ? 1 : 0); q.set('s', ajustes.secs); q.set('modo', ajustes.modo); q.set('mini', ajustes.mini ? 1 : 0); q.delete('n');
+    history.replaceState(null, '', '?' + q);
+  } catch (e) {}
 }
 setInterval(avisar, 3000);
 
 /* ---------- línea en vivo (modo directo) ---------- */
 // El Control manda los cambios por internet y la TV contesta qué está sonando, sin recargar la página.
 const CN = DIRECTO && nubeValida(P.get('c')) ? P.get('c') : '';
-let oido = null, ultRep = 0, ultClave = '';
+let oido = null, ultError = 0;
+// Para gastar poco: la TV solo habla cuando contesta un botón, o cuando hay un problema (máximo 1 por minuto)
 function reportar(ack, error) {
   if (!CN || apagada) return;
+  if (!ack && (!error || Date.now() - ultError < 60000)) return;
+  if (!ack) ultError = Date.now();
   let titulo = '', sonando = false;
   try { if (ytListo) { titulo = player.getVideoData()?.title || ''; sonando = player.getPlayerState() === YT.PlayerState.PLAYING; } } catch (e) {}
-  const est = { titulo, sonando, productos: productos.length, hojaFalla, internet: navigator.onLine, secs: ajustes.secs, modo: ajustes.modo, mini: ajustes.mini, t: Date.now() };
-  const clave = titulo + sonando + productos.length + hojaFalla + navigator.onLine;
-  // Para no gastar: solo cuando contesta algo, hay error, cambió lo que suena, o cada 20 segundos
-  if (!ack && !error && clave === ultClave && Date.now() - ultRep < 20000) return;
-  if (!ack && !error && Date.now() - ultRep < 5000) return;
-  ultRep = Date.now(); ultClave = clave;
-  nubeMandar(CN + '-est', { ...est, ack, error });
+  nubeMandar(CN + '-est', { titulo, sonando, pausado, productos: productos.length, hojaFalla, internet: navigator.onLine, t: Date.now(), ack, error }, 150);
 }
 if (CN) {
   oido = nubeEscuchar(CN + '-cmd', m => {
     if (apagada || !m || !m.cmd) return;
-    comando(m);
-    setTimeout(() => reportar(m.id), 800);
+    // Contesta cuando ya hizo el cambio (si el reproductor estaba cargando, contesta luego)
+    if (comando(m)) setTimeout(() => reportar(m.id), m.cmd === 'poner' || m.cmd === 'siguiente' ? 3000 : 800);
   });
-  setInterval(() => reportar(), 3000);
-  setTimeout(() => reportar(), 2500);
 }
 
 /* ---------- empezar ---------- */

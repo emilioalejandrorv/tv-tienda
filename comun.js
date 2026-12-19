@@ -83,12 +83,27 @@ const API = 'https://script.google.com/macros/s/AKfycbxh15ZRRIM5CD9mfsCjg6wCM-7Z
 // En el modo directo la TV está en el Vizio, no en esta computadora, así que los mensajes van por aquí.
 const NUBE = 'https://ntfy.sh/';
 const nubeValida = c => /^tvtienda-[a-z0-9]{12,40}$/.test(c || '');
-function nubeMandar(tema, obj) {
-  return fetch(NUBE + tema, { method: 'POST', body: JSON.stringify(obj) }).then(r => r.ok).catch(() => false);
+// ntfy.sh gratis deja unos 250 mensajes al día por internet (la TV y la computadora de la tienda comparten esa cuenta).
+// Cada lado lleva la cuenta y no pasa de su tope; si se acaba, todo sigue funcionando por el plan B.
+let nubeAgotada = false;
+function nubeMandar(tema, obj, tope = 100) {
+  const k = 'nube-' + new Date().toDateString(), n = leer(k, 0);
+  if (nubeAgotada || n >= tope) return Promise.resolve(false);
+  guardar(k, n + 1);
+  return fetch(NUBE + tema, { method: 'POST', body: JSON.stringify(obj) })
+    .then(r => { if (r.status === 429) nubeAgotada = true; return r.ok; }).catch(() => false);
 }
-function nubeEscuchar(tema, fn, desde) {
+function nubeEscuchar(tema, fn) {
   if (!window.EventSource) return null;
-  const es = new EventSource(NUBE + tema + '/sse' + (desde ? '?since=' + desde : ''));
-  es.onmessage = e => { try { const d = JSON.parse(e.data); if (d.event === 'message') fn(JSON.parse(d.message)); } catch (er) {} };
+  const vistos = new Set();
+  const es = new EventSource(NUBE + tema + '/sse');
+  es.onmessage = e => {
+    try {
+      const d = JSON.parse(e.data);
+      if (d.event !== 'message' || vistos.has(d.id)) return;
+      vistos.add(d.id);
+      fn(JSON.parse(d.message));
+    } catch (er) {}
+  };
   return es;
 }
