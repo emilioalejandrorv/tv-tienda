@@ -129,11 +129,13 @@ function avisar(error) {
   $('now').textContent = sonando && titulo ? '♪ ' + titulo : '';
   canal.postMessage({ estado: { titulo, sonando, empezado, productos: productos.length, ...ajustes, url: musica?.url || '' }, error });
 }
+// Si ya hay otra pantalla de TV abierta, esta nueva se apaga (la vieja es la que está en el Vizio)
 const miId = Date.now() + Math.random();
-canal.postMessage({ tvNueva: miId });
+canal.postMessage({ tvHola: miId });
+function apagar() { apagada = true; try { player?.pauseVideo(); } catch (e) {} clearTimeout(timer); $('dup').hidden = false; $('start').hidden = true; }
 canal.onmessage = ({ data: m }) => {
-  // Si se abre otra pantalla de TV, esta se apaga para que no suene la música dos veces
-  if (m && m.tvNueva && m.tvNueva !== miId) { apagada = true; try { player?.pauseVideo(); } catch (e) {} clearTimeout(timer); $('dup').hidden = false; return; }
+  if (m && m.tvHola && m.tvHola !== miId && !apagada) { canal.postMessage({ tvYaEsta: m.tvHola }); return; }
+  if (m && m.tvYaEsta === miId) { apagar(); return; }
   if (apagada || !m || !m.cmd) return;
   if (m.cmd === 'poner') poner(m.url);
   else if (m.cmd === 'pausa' && ytListo) player.pauseVideo();
