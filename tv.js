@@ -1,42 +1,40 @@
 // Pestaña TV: carrusel de productos + reproductor de YouTube
 {
 const $ = i => document.getElementById(i);
-let productos = [], idx = 0, timer = null, empezado = false;
+let productos = [], idx = 0, timer = null, empezado = false, hojaFalla = false;
 let ajustes = leer('ajustes', { secs: 8, modo: 'carrusel', mini: true, vol: 60 });
 let musica = leer('musica', null); // {url}
 let player = null, ytListo = false;
 
 /* ---------- carrusel ---------- */
+// El carrusel pasa con animaciones de CSS, no con temporizadores: así Chrome no lo frena aunque la pestaña quede detrás
 function pintar() {
   $('msg').hidden = productos.length > 0;
-  $('slides').innerHTML = productos.map(p => `<div class="slide${/^https:\/\//.test(p.foto) ? '' : ' sinfoto'}">
+  const n = productos.length, T = Math.max(3, Number(ajustes.secs) || 8), tot = n * T;
+  const f = Math.min(0.9 / tot * 100, 100 / n / 3), u = 100 / n;
+  $('anim').textContent = n > 1
+    ? `@keyframes ciclo{0%{opacity:0}${f}%{opacity:1}${u}%{opacity:1}${u + f}%{opacity:0}100%{opacity:0}}@keyframes punto{0%,${u}%{background:#f26a1b}${u + 0.01}%,100%{background:#444a50}}`
+    : '';
+  const anim = (k, i) => n > 1 ? ` style="animation:${k} ${tot}s linear ${i * T}s infinite both"` : '';
+  $('slides').innerHTML = productos.map((p, i) => `<div class="slide${n === 1 ? ' solo' : ''}${/^https:\/\//.test(p.foto) ? '' : ' sinfoto'}"${anim('ciclo', i)}>
     <div class="pic">${/^https:\/\//.test(p.foto) ? `<img src="${esc(p.foto)}" alt="" onerror="this.closest('.slide').classList.add('sinfoto')">` : ''}</div>
     <div class="info">${p.etiqueta ? `<span class="badge">${esc(p.etiqueta)}</span>` : ''}
       <h2 class="name">${esc(p.nombre)}</h2>
       <div class="price">${dinero(p.precio)}${p.antes ? `<span class="old">${dinero(p.antes)}</span>` : ''}</div>
       ${p.nota ? `<div class="note">${esc(p.nota)}</div>` : ''}</div></div>`).join('');
-  $('dots').innerHTML = productos.map(() => '<i></i>').join('');
-  if (idx >= productos.length) idx = 0;
-  mostrar(idx);
-}
-function mostrar(i) {
-  const s = [...document.querySelectorAll('.slide')], d = [...document.querySelectorAll('.dots i')];
-  clearTimeout(timer);
-  if (!s.length) return;
-  idx = (i + s.length) % s.length;
-  s.forEach((e, k) => e.classList.toggle('on', k === idx));
-  d.forEach((e, k) => e.classList.toggle('on', k === idx));
-  const ms = Math.max(3, Number(ajustes.secs) || 8) * 1000, pr = $('prog');
-  pr.style.transition = 'none'; pr.style.width = '0'; void pr.offsetWidth;
-  pr.style.transition = `width ${ms}ms linear`; pr.style.width = '100%';
-  timer = setTimeout(() => mostrar(idx + 1), ms);
+  $('dots').innerHTML = n > 1 ? productos.map((p, i) => `<i${anim('punto', i)}></i>`).join('') : '';
+  const pr = $('prog');
+  pr.style.animation = 'none'; void pr.offsetWidth;
+  pr.style.animation = n > 1 ? `barra ${T}s linear infinite` : 'none';
 }
 async function actualizar() {
   try {
     const nuevos = await cargarProductos();
+    hojaFalla = false;
     if (JSON.stringify(nuevos) !== JSON.stringify(productos)) { productos = nuevos; pintar(); }
     if (!productos.length) $('msg').textContent = 'No hay productos marcados para mostrar en la hoja.';
   } catch (e) {
+    hojaFalla = true;
     if (!productos.length) $('msg').textContent = 'No se pudo leer la hoja de productos. Revise el internet.';
   }
   avisar();
@@ -140,7 +138,7 @@ function avisar(error) {
   let titulo = '', sonando = false;
   try { if (ytListo) { titulo = player.getVideoData()?.title || ''; sonando = player.getPlayerState() === YT.PlayerState.PLAYING; } } catch (e) {}
   $('now').textContent = sonando && titulo ? '♪ ' + titulo : '';
-  canal.postMessage({ estado: { titulo, sonando, empezado, productos: productos.length, ...ajustes, url: musica?.url || '' }, error });
+  canal.postMessage({ estado: { titulo, sonando, empezado, productos: productos.length, hojaFalla, internet: navigator.onLine, ...ajustes, url: musica?.url || '' }, error });
 }
 // Si ya hay otra pantalla de TV abierta, esta nueva se apaga (la vieja es la que está en el Vizio)
 const miId = Date.now() + Math.random();
@@ -158,7 +156,7 @@ canal.onmessage = ({ data: m }) => {
   else if (m.cmd === 'vol') { ajustes.vol = Number(m.valor); if (ytListo) player.setVolume(ajustes.vol); }
   else if (m.cmd === 'modo') { ajustes.modo = m.valor; aplicarModo(); }
   else if (m.cmd === 'mini') { ajustes.mini = !!m.valor; aplicarModo(); }
-  else if (m.cmd === 'secs') { ajustes.secs = Number(m.valor); mostrar(idx); }
+  else if (m.cmd === 'secs') { ajustes.secs = Number(m.valor); pintar(); }
   else if (m.cmd === 'recargar') actualizar();
   guardar('ajustes', ajustes);
   setTimeout(avisar, 600);
@@ -173,4 +171,10 @@ $('go').onclick = async () => {
   avisar();
 };
 
+}
+
+// Hora y fecha en la barra de abajo
+{
+  const hora = () => { const d = new Date(); document.getElementById('hora').textContent = d.toLocaleTimeString('es-US', { hour: 'numeric', minute: '2-digit' }) + ' · ' + d.toLocaleDateString('es-US', { weekday: 'long', day: 'numeric', month: 'long' }); };
+  hora(); setInterval(hora, 10000);
 }

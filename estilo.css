@@ -10,11 +10,10 @@ button:focus-visible,input:focus-visible,.btn:focus-visible{outline:3px solid va
 
 /* ---------- TV ---------- */
 body.tv{background:var(--dark);color:#fff;overflow:hidden;height:100vh;font-size:clamp(14px,1.6vw,28px);cursor:none}
-.slide{position:absolute;inset:0 0 9vh 0;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);opacity:0;transition:opacity .9s ease}
-.slide.on{opacity:1}
+.slide{position:absolute;inset:0 0 9vh 0;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);opacity:0}
+.slide.solo{opacity:1}
 .pic{background:#fff;display:grid;place-items:center;padding:4vh 4vw;overflow:hidden}
-.pic img{max-width:100%;max-height:76vh;object-fit:contain;transform:scale(.96);transition:transform 9s ease-out}
-.slide.on .pic img{transform:scale(1.03)}
+.pic img{max-width:100%;max-height:76vh;object-fit:contain}
 .info{display:flex;flex-direction:column;justify-content:center;gap:2.2vh;padding:4vh 5vw}
 .badge{align-self:flex-start;background:var(--or);color:#fff;font-family:Outfit;font-weight:700;font-size:1.1em;padding:.35em .8em;border-radius:.4em}
 .name{font-size:clamp(28px,3.6vw,72px);font-weight:700}
@@ -95,3 +94,6 @@ summary{cursor:pointer;font-weight:700;font-size:17px;min-height:44px;display:fl
 .mini{padding-left:22px}
 .ayuda{padding-left:20px}.ayuda li{margin:8px 0}
 .slide.sinfoto{grid-template-columns:1fr}.slide.sinfoto .pic{display:none}.slide.sinfoto .info{align-items:center;text-align:center}.slide.sinfoto .badge{align-self:center}
+@keyframes barra{from{width:0}to{width:100%}}
+.hora{white-space:nowrap;font-size:.85em;color:#fff}
+.alerta{background:#fff3bf;border:2px solid #f08c00;border-radius:14px;padding:14px 16px;font-weight:600;margin-top:20px}

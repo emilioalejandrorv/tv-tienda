@@ -32,7 +32,7 @@ function listo() {
 
 $('abrir').onclick = () => {
   if (Date.now() - ultimo < 7000) { toast('La pantalla de la TV ya está abierta: es la pestaña "📺 TV - no cerrar" de arriba.'); return; }
-  window.open('tv.html?v=8', '_blank');
+  window.open('tv.html?v=9', '_blank');
 };
 $('hoja').href = HOJA_EDITAR;
 
@@ -83,6 +83,10 @@ function pintar() {
   paso('p1', hay, hay ? '✅ La pantalla de la TV está abierta.' : 'Se abre en otra pestaña. No la cierre.');
   $('abrir').textContent = hay ? 'Ir a la pantalla de la TV' : 'Abrir la pantalla de la TV';
   paso('p2', hay && est?.empezado, hay && est?.empezado ? '✅ Listo.' : 'Luego vuelva a esta pestaña.');
+  const al = $('alerta');
+  if (hay && est && est.internet === false) { al.textContent = '⚠️ La computadora no tiene internet. La música y los productos vuelven solos cuando regrese.'; al.hidden = false; }
+  else if (hay && est && est.hojaFalla) { al.textContent = '⚠️ La TV no pudo leer la hoja de productos. Revise el internet. Mientras tanto siguen saliendo los productos de antes.'; al.hidden = false; }
+  else al.hidden = true;
   if (!hay || !est) { $('atit').textContent = 'Nada todavía. Primero haga los pasos de arriba.'; $('aico').textContent = '🔇'; return; }
   $('atit').textContent = est.titulo || 'Nada todavía. Escoja un estilo abajo.';
   $('aico').textContent = est.sonando ? '🎵' : (est.titulo ? '⏸' : '🔇');
