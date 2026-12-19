@@ -160,6 +160,7 @@ function avisar(error) {
   let titulo = '', sonando = false;
   try { if (ytListo) { titulo = player.getVideoData()?.title || ''; sonando = player.getPlayerState() === YT.PlayerState.PLAYING; } } catch (e) {}
   $('now').textContent = sonando && titulo ? '♪ ' + titulo : '';
+  if (error) reportar(null, error);
   canal.postMessage({ estado: { titulo, sonando, empezado, productos: productos.length, hojaFalla, internet: navigator.onLine, ...ajustes, url: musica?.url || '' }, error });
 }
 // Si ya hay otra pantalla de TV abierta, esta nueva se apaga (la vieja es la que está en el Vizio)
@@ -169,6 +170,7 @@ canal.postMessage(DIRECTO ? { tvNueva: miId } : { tvHola: miId });
 function apagar() {
   apagada = true; clearTimeout(timer);
   try { if (DIRECTO) player?.destroy(); else player?.pauseVideo(); } catch (e) {}
+  try { oido?.close(); } catch (e) {}
   $('start').hidden = true;
   if (!DIRECTO) $('dup').hidden = false;
 }
@@ -177,9 +179,13 @@ canal.onmessage = ({ data: m }) => {
   if (m && m.tvHola && m.tvHola !== miId && !apagada) { canal.postMessage({ tvYaEsta: m.tvHola }); return; }
   if (m && m.tvYaEsta === miId) { apagar(); return; }
   if (apagada || !m || !m.cmd) return;
+  comando(m);
+};
+// Hace lo que pide el Control (por esta computadora, o por la línea en vivo si la TV está en modo directo)
+function comando(m) {
   if (m.cmd === 'poner') poner(m.url);
-  else if (m.cmd === 'pausa' && ytListo) { quiere = false; player.pauseVideo(); }
-  else if (m.cmd === 'seguir' && ytListo) { quiere = true; if (player.getPlayerState() === -1 && musica) poner(musica.url); else player.playVideo(); }
+  else if (m.cmd === 'pausa' && ytListo) { quiere = false; pausado = true; player.pauseVideo(); }
+  else if (m.cmd === 'seguir' && ytListo) { quiere = true; pausado = false; if (player.getPlayerState() === -1 && musica) poner(musica.url); else player.playVideo(); }
   else if (m.cmd === 'siguiente' && ytListo) { const pl = player.getPlaylist?.(); if ((!pl || !pl.length || player.getPlaylistIndex() >= pl.length - 1) && esMix) nuevoMix(); else player.nextVideo(); }
   else if (m.cmd === 'anterior' && ytListo) player.previousVideo();
   else if (m.cmd === 'vol') { ajustes.vol = Number(m.valor); if (ytListo) player.setVolume(ajustes.vol); }
@@ -189,8 +195,34 @@ canal.onmessage = ({ data: m }) => {
   else if (m.cmd === 'recargar') actualizar();
   guardar('ajustes', ajustes);
   setTimeout(avisar, 600);
-};
+}
 setInterval(avisar, 3000);
+
+/* ---------- línea en vivo (modo directo) ---------- */
+// El Control manda los cambios por internet y la TV contesta qué está sonando, sin recargar la página.
+const CN = DIRECTO && nubeValida(P.get('c')) ? P.get('c') : '';
+let oido = null, ultRep = 0, ultClave = '';
+function reportar(ack, error) {
+  if (!CN || apagada) return;
+  let titulo = '', sonando = false;
+  try { if (ytListo) { titulo = player.getVideoData()?.title || ''; sonando = player.getPlayerState() === YT.PlayerState.PLAYING; } } catch (e) {}
+  const est = { titulo, sonando, productos: productos.length, hojaFalla, internet: navigator.onLine, secs: ajustes.secs, modo: ajustes.modo, mini: ajustes.mini, t: Date.now() };
+  const clave = titulo + sonando + productos.length + hojaFalla + navigator.onLine;
+  // Para no gastar: solo cuando contesta algo, hay error, cambió lo que suena, o cada 20 segundos
+  if (!ack && !error && clave === ultClave && Date.now() - ultRep < 20000) return;
+  if (!ack && !error && Date.now() - ultRep < 5000) return;
+  ultRep = Date.now(); ultClave = clave;
+  nubeMandar(CN + '-est', { ...est, ack, error });
+}
+if (CN) {
+  oido = nubeEscuchar(CN + '-cmd', m => {
+    if (apagada || !m || !m.cmd) return;
+    comando(m);
+    setTimeout(() => reportar(m.id), 800);
+  });
+  setInterval(() => reportar(), 3000);
+  setTimeout(() => reportar(), 2500);
+}
 
 /* ---------- empezar ---------- */
 if (DIRECTO) {

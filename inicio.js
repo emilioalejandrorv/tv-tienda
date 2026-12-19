@@ -6,81 +6,112 @@ let ultimo = 0, est = null;
 /* ---------- modo directo: la TV abre la página sola (sin transmitir la pestaña) ---------- */
 // App de Chromecast "DashCast": abre una página web dentro de la TV. Así la computadora no tiene que transmitir nada.
 const APP_TV = '84912283', NS_TV = 'urn:x-cast:com.madmod.dashcast';
-let sesion = null, castCtx = null, eco = null;
-const D = Object.assign({ m: leer('musica', null)?.url || '', p: 0, s: 8, modo: 'carrusel', mini: false, n: 0, nombre: '', forzar: false }, leer('directo', {}));
-function urlTV() {
-  const q = new URLSearchParams({ directo: 1, m: D.m || '', p: D.p ? 1 : 0, s: D.s, modo: D.modo, mini: D.mini ? 1 : 0, n: D.n || 0, t: Date.now() });
+let sesion = null, castCtx = null, eco = null, envio = null, reabrir = false;
+const D = Object.assign({ m: leer('musica', null)?.url || '', p: 0, s: 8, modo: 'carrusel', mini: false, nombre: '', forzar: false }, leer('directo', {}));
+delete D.n;
+
+// Canal privado de esta tienda en la línea en vivo (se inventa una sola vez y se guarda)
+let CANAL = leer('canalNube', '');
+if (!nubeValida(CANAL)) { CANAL = 'tvtienda-' + Array.from(crypto.getRandomValues(new Uint8Array(12)), b => (b % 36).toString(36)).join(''); guardar('canalNube', CANAL); }
+// Lo que la TV dice de sí misma (qué suena, si tiene internet…) y los cambios que esperan confirmación
+const tv = { est: null, visto: 0 }, pend = {};
+const abierto = Date.now();
+const tvViva = () => Date.now() - tv.visto < 60000;
+nubeEscuchar(CANAL + '-est', m => {
+  tv.est = m; tv.visto = Date.now();
+  if (m.ack && pend[m.ack]) { clearTimeout(pend[m.ack]); delete pend[m.ack]; }
+  if (m.error && (m.t || 0) > abierto) toast(m.error);
+  pintar();
+}, '2m');
+
+function urlTV(n = 0) {
+  const q = new URLSearchParams({ directo: 1, c: CANAL, m: D.m || '', p: D.p ? 1 : 0, s: D.s, modo: D.modo, mini: D.mini ? 1 : 0, t: Date.now() });
+  if (n) q.set('n', n);
   return new URL('tv.html?' + q, location.href).href;
 }
-// Si tocan varios botones seguidos, la TV recibe un solo cambio (no se recarga 5 veces)
-let envio = null;
-function mandarTV() { guardar('directo', D); clearTimeout(envio); envio = setTimeout(() => enviarTV(0), 900); pintar(); }
-function enviarTV(intento) {
-  if (!sesion) return;
-  clearTimeout(eco);
-  sesion.sendMessage(NS_TV, { url: urlTV(), force: !!D.forzar, reload: false, reload_time: 0 }).catch(() => {});
-  // La TV contesta con el mismo mensaje; si no contesta (la app todavía estaba abriendo), se manda otra vez
-  if (!D.forzar && intento < 3) eco = setTimeout(() => enviarTV(intento + 1), 5000);
+// Abre (o vuelve a abrir) la página en la TV. Si tocan varios botones seguidos, la TV recibe un solo envío.
+function mandarTV(n = 0) {
+  guardar('directo', D); clearTimeout(envio); clearTimeout(eco);
+  const url = urlTV(n);
+  envio = setTimeout(() => enviarTV(url, 0), 700);
   pintar();
+}
+function enviarTV(url, intento) {
+  if (!sesion) return;
+  sesion.sendMessage(NS_TV, { url, force: !!D.forzar, reload: false, reload_time: 0 }).catch(() => {});
+  // La app de la TV contesta con el mismo mensaje; si no contesta (todavía estaba abriendo), se manda el MISMO enlace otra vez
+  if (!D.forzar && intento < 3) eco = setTimeout(() => enviarTV(url, intento + 1), 5000);
 }
 async function conectar() {
   if (!castCtx) { toast(window.chrome && !/Edg\//.test(navigator.userAgent) ? 'Espere unos segundos y toque otra vez.' : 'Esto funciona solo en Google Chrome. Abra este enlace en Chrome.'); return false; }
   try { await castCtx.requestSession(); } catch (e) {
-    if (e !== 'cancel' && e?.code !== 'cancel') toast('No se pudo conectar con la TV. Revise que esté prendida y en el mismo wifi, y toque otra vez.');
+    if (e !== 'cancel' && e?.code !== 'cancel') toast('No se pudo conectar con la TV. Revise que esté prendida y en el mismo wifi, y toque 📺 Prender la TV otra vez.');
     return false;
   }
-  return !!sesion;
+  return true;
 }
 window.__onGCastApiAvailable = ok => {
   if (!ok || !window.cast?.framework) return;
   castCtx = cast.framework.CastContext.getInstance();
   castCtx.setOptions({ receiverApplicationId: APP_TV, autoJoinPolicy: chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED });
+  const S = cast.framework.SessionState;
   castCtx.addEventListener(cast.framework.CastContextEventType.SESSION_STATE_CHANGED, e => {
-    const S = cast.framework.SessionState;
-    sesion = castCtx.getCurrentSession();
-    if (sesion && (e.sessionState === S.SESSION_STARTED || e.sessionState === S.SESSION_RESUMED)) {
+    if (e.sessionState === S.SESSION_STARTED || e.sessionState === S.SESSION_RESUMED) {
+      sesion = castCtx.getCurrentSession();
       try { sesion.addMessageListener(NS_TV, () => clearTimeout(eco)); } catch (er) {}
       if (e.sessionState === S.SESSION_STARTED) { mandarTV(); toast('¡Listo! La TV está abriendo los productos y la música.'); }
+    } else if (e.sessionState === S.SESSION_ENDED || e.sessionState === S.SESSION_START_FAILED) {
+      sesion = null; clearTimeout(eco); clearTimeout(envio);
+      if (reabrir && e.sessionState === S.SESSION_ENDED) { reabrir = false; conectar(); }
+      else if (e.sessionState === S.SESSION_START_FAILED) toast('La TV no abrió la página. Toque 📺 Prender la TV otra vez.');
     }
-    if (e.sessionState === S.SESSION_ENDED) { sesion = null; }
     pintar();
   });
-  sesion = castCtx.getCurrentSession();
+  sesion = castCtx.getCurrentSession() || null;
   pintar();
 };
+// Cerrar la app en la TV y abrirla de nuevo (para la "otra manera", donde la TV ya no oye a la app)
+function reabrirTV() { if (!sesion) { conectar(); return; } reabrir = true; sesion.endSession(true); }
+
 // Lo que hace cada botón cuando la TV está conectada directo
 function directo(cmd, x) {
-  if (cmd === 'poner') { D.m = x.url; D.p = 0; D.n = 0; D.nombre = x.nombre || ''; }
+  if (cmd === 'poner') { D.m = x.url; D.p = 0; D.nombre = x.nombre || ''; }
   else if (cmd === 'pausa') D.p = 1;
-  else if (cmd === 'seguir') D.p = 0;
-  else if (cmd === 'siguiente') { D.n = (D.n || 0) + 1; D.p = 0; }
+  else if (cmd === 'seguir' || cmd === 'siguiente') D.p = 0;
   else if (cmd === 'vol') { sesion.setVolume?.(Number(x.valor) / 100)?.catch?.(() => {}); D.vol = Number(x.valor); guardar('directo', D); pintar(); return; }
   else if (cmd === 'modo') D.modo = x.valor;
   else if (cmd === 'mini') D.mini = !!x.valor;
   else if (cmd === 'secs') D.s = Number(x.valor);
-  else if (cmd === 'recargar') { return; } // la TV lee la hoja sola cada minuto
-  else return;
-  if (D.forzar) {
-    // En la otra manera la TV ya no escucha cambios: se vuelve a abrir la página con los ajustes nuevos
-    guardar('directo', D); sesion.endSession(true); sesion = null; conectar(); return;
-  }
-  mandarTV();
+  else if (cmd !== 'recargar') return;
+  guardar('directo', D);
+  if (tvViva()) {
+    // La TV está oyendo en vivo: el cambio llega sin recargar (la música no se corta)
+    const id = Math.random().toString(36).slice(2, 10);
+    nubeMandar(CANAL + '-cmd', { cmd, ...x, id });
+    if (cmd !== 'recargar') pend[id] = setTimeout(() => { delete pend[id]; tv.visto = 0; plan(cmd); }, 8000);
+  } else if (cmd !== 'recargar') plan(cmd);
+  pintar();
+}
+// Plan B si la TV no contestó en vivo: volver a abrir la página en la TV con los ajustes nuevos
+function plan(cmd) {
+  if (D.forzar) { toast('Para que la TV tome el cambio, toque 📺 Prender la TV.'); return; }
+  mandarTV(cmd === 'siguiente' ? 1 + Math.floor(Math.random() * 15) : 0);
 }
 const mandar = (cmd, extra = {}) => sesion ? directo(cmd, extra) : canal.postMessage({ cmd, ...extra });
-$('dPrender').onclick = async () => {
-  if (sesion) { mandarTV(); toast('Mandé la página otra vez a la TV.'); return; }
-  await conectar();
+$('dPrender').onclick = () => {
+  if (!sesion) { conectar(); return; }
+  if (D.forzar) { reabrirTV(); return; }
+  mandarTV(); toast('Mandé la página otra vez a la TV.');
 };
-$('dForzar').onclick = async () => {
+$('dForzar').onclick = () => {
   D.forzar = !D.forzar; guardar('directo', D);
-  if (!sesion && !(await conectar())) return;
   if (D.forzar) {
-    // Abre la página "por encima" en la TV; para cambiar algo luego, hay que volver a prender la TV
-    mandarTV(); toast('Probando de otra manera. Si ahora sí suena, déjelo así.');
-  } else { sesion.endSession(true); toast('Volví a la forma normal. Toque 📺 Prender la TV.'); }
+    if (sesion) mandarTV(); else conectar();
+    toast('Probando de otra manera. Si ahora sí suena, déjelo así.');
+  } else { reabrirTV(); toast('Volviendo a la forma normal…'); }
   pintar();
 };
-$('dApagar').onclick = () => { if (sesion) { sesion.endSession(true); sesion = null; toast('Quité la página de la TV.'); pintar(); } else toast('La TV no está conectada ahora.'); };
+$('dApagar').onclick = () => { if (sesion) { reabrir = false; sesion.endSession(true); sesion = null; toast('Quité la página de la TV.'); pintar(); } else toast('La TV no está conectada ahora.'); };
 
 // Estilos de música: cada botón pone una mezcla larga de YouTube y luego siguen canciones parecidas
 const ESTILOS = [
@@ -117,7 +148,11 @@ $('abrir').onclick = () => {
 $('hoja').href = HOJA_EDITAR;
 
 /* ---------- música ---------- */
-$('play').onclick = () => { if (!listo()) return; if (sesion) { mandar(D.p ? 'seguir' : 'pausa'); toast(D.p ? 'Pausado.' : 'Sigue la música.'); } else mandar(est?.sonando ? 'pausa' : 'seguir'); };
+$('play').onclick = () => {
+  if (!listo()) return;
+  if (sesion) { const suena = tvViva() ? !!tv.est?.sonando : !D.p; mandar(suena ? 'pausa' : 'seguir'); toast(suena ? 'Pausando…' : 'Sigue la música…'); }
+  else mandar(est?.sonando ? 'pausa' : 'seguir');
+};
 $('sig').onclick = () => { if (listo()) { mandar('siguiente'); toast('Cambiando de canción…'); } };
 const vol = d => { if (!listo()) return; const ahora = sesion ? Math.round((sesion.getVolume?.() ?? (D.vol ?? 50) / 100) * 100) : Number(est?.vol) || 0; const v = Math.max(0, Math.min(100, ahora + d)); if (sesion) { directo('vol', { valor: v }); $('volv').textContent = v; return; } est.vol = v; $('volv').textContent = v; mandar('vol', { valor: v }); };
 $('vmenos').onclick = () => vol(-10);
@@ -168,23 +203,36 @@ canal.onmessage = ({ data: m }) => {
 };
 function pintarDirecto() {
   const de = $('dEstado');
-  if (sesion) {
-    de.innerHTML = '✅ <b>La TV está conectada directo.</b> Ya puede usar los botones de abajo.';
-    $('dPrender').textContent = '📺 Mandar otra vez a la TV';
-    $('dForzar').textContent = D.forzar ? '↩️ Volver a la forma normal' : '🔁 La TV se ve pero no suena: probar de otra manera';
-    $('atit').textContent = D.m ? (D.p ? 'En pausa' : '♪ ' + (D.nombre || recientes.find(r => r.url === D.m)?.titulo || 'Música de YouTube')) : 'Nada todavía. Escoja un estilo abajo.';
-    $('aico').textContent = D.m ? (D.p ? '⏸' : '🎵') : '🔇';
-    $('play').textContent = D.p ? '▶️ Seguir' : '⏸ Pausar';
-    const v = sesion.getVolume?.(); if (typeof v === 'number') $('volv').textContent = Math.round(v * 100);
-    if (document.activeElement !== $('secs')) { $('secs').value = D.s; $('secsv').textContent = D.s; }
-    $('mini').checked = !!D.mini;
-    $('mCar').classList.toggle('on', D.modo !== 'video');
-    $('mVid').classList.toggle('on', D.modo === 'video');
-    $('nprod').textContent = 'Los cambios de productos salen en la TV en menos de 1 minuto.';
-  } else {
+  $('dForzar').textContent = D.forzar ? '↩️ Volver a la forma normal' : '🔁 La TV se ve pero no suena: probar de otra manera';
+  if (!sesion) {
     de.innerHTML = castCtx ? 'Toque el botón. Sale una lista: toque <b>Oficina</b>. Listo.' : 'Preparando… (si no cambia, abra este enlace en Google Chrome)';
     $('dPrender').textContent = '📺 Prender la TV';
+    return;
   }
+  const viva = tvViva(), e = tv.est || {};
+  $('dPrender').textContent = '📺 Mandar otra vez a la TV';
+  de.innerHTML = viva ? '✅ <b>La TV está conectada directo</b> y contestando. Ya puede usar los botones de abajo.'
+    : '✅ <b>Conectado a la TV.</b> Esperando que la TV conteste… (si en 1 minuto no sale nada en la TV, toque el botón otra vez)';
+  if (viva) {
+    $('atit').textContent = e.titulo ? (e.sonando ? '♪ ' : '⏸ ') + e.titulo : (D.m ? 'Cargando la música…' : 'Nada todavía. Escoja un estilo abajo.');
+    $('aico').textContent = e.sonando ? '🎵' : (e.titulo ? '⏸' : '🔇');
+    $('play').textContent = e.sonando ? '⏸ Pausar' : '▶️ Seguir';
+    $('nprod').textContent = `Ahora la TV muestra ${e.productos} producto${e.productos === 1 ? '' : 's'}.`;
+  } else {
+    $('atit').textContent = D.m ? (D.p ? 'Mandé pausa a la TV' : 'Mandado a la TV: ' + (D.nombre || recientes.find(r => r.url === D.m)?.titulo || 'música de YouTube')) : 'Nada todavía. Escoja un estilo abajo.';
+    $('aico').textContent = D.m ? (D.p ? '⏸' : '📡') : '🔇';
+    $('play').textContent = D.p ? '▶️ Seguir' : '⏸ Pausar';
+    $('nprod').textContent = 'Los cambios de productos salen en la TV en menos de 1 minuto.';
+  }
+  const al = $('alerta');
+  if (viva && e.internet === false) { al.textContent = '⚠️ La TV no tiene internet. La música y los productos vuelven solos cuando regrese.'; al.hidden = false; }
+  else if (viva && e.hojaFalla) { al.textContent = '⚠️ La TV no pudo leer la hoja de productos. Mientras tanto siguen saliendo los productos de antes.'; al.hidden = false; }
+  else al.hidden = true;
+  const v = sesion.getVolume?.(); if (typeof v === 'number') $('volv').textContent = Math.round(v * 100);
+  if (document.activeElement !== $('secs')) { $('secs').value = D.s; $('secsv').textContent = D.s; }
+  $('mini').checked = !!D.mini;
+  $('mCar').classList.toggle('on', D.modo !== 'video');
+  $('mVid').classList.toggle('on', D.modo === 'video');
 }
 function pintar() {
   pintarDirecto();

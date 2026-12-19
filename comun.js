@@ -78,3 +78,17 @@ prenderPantalla();
 
 // Programita de Google que guarda los productos (se llena al instalarlo)
 const API = 'https://script.google.com/macros/s/AKfycbxh15ZRRIM5CD9mfsCjg6wCM-7Zcb4z7iuIidXkeS8_X76CSezQW01mZO-eO29m88viOw/exec';
+
+// Línea en vivo por internet entre el Control y la TV (servicio gratis ntfy.sh).
+// En el modo directo la TV está en el Vizio, no en esta computadora, así que los mensajes van por aquí.
+const NUBE = 'https://ntfy.sh/';
+const nubeValida = c => /^tvtienda-[a-z0-9]{12,40}$/.test(c || '');
+function nubeMandar(tema, obj) {
+  return fetch(NUBE + tema, { method: 'POST', body: JSON.stringify(obj) }).then(r => r.ok).catch(() => false);
+}
+function nubeEscuchar(tema, fn, desde) {
+  if (!window.EventSource) return null;
+  const es = new EventSource(NUBE + tema + '/sse' + (desde ? '?since=' + desde : ''));
+  es.onmessage = e => { try { const d = JSON.parse(e.data); if (d.event === 'message') fn(JSON.parse(d.message)); } catch (er) {} };
+  return es;
+}
