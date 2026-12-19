@@ -178,3 +178,6 @@ $('go').onclick = async () => {
   const hora = () => { const d = new Date(); document.getElementById('hora').textContent = d.toLocaleTimeString('es-US', { hour: 'numeric', minute: '2-digit' }) + ' · ' + d.toLocaleDateString('es-US', { weekday: 'long', day: 'numeric', month: 'long' }); };
   hora(); setInterval(hora, 10000);
 }
+
+// Si alguien va a cerrar o recargar la pestaña de la TV, Chrome pregunta antes (cerrarla corta la transmisión)
+addEventListener('beforeunload', e => { if (empezado) { e.preventDefault(); e.returnValue = ''; } });
