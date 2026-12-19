@@ -6,7 +6,7 @@
 <title>🎛️ Control de la TV</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css?v=14">
+<link rel="stylesheet" href="estilo.css?v=15">
 </head>
 <body class="ctl">
 <header>
@@ -110,6 +110,15 @@
         <li><b>La computadora se apagó o se reinició:</b> abra este mismo enlace y repita los 3 pasos. La música y los productos se acuerdan solos.</li>
       </ul>
     </details>
+    <details class="preparar">
+      <summary>🛠 Preparar esta computadora (una sola vez)</summary>
+      <p>Deja la computadora lista para que la transmisión no se corte: no se duerme, Chrome no apaga la página de la TV, y el Control se abre solo al prenderla.</p>
+      <p><b>Si es Mac:</b> abra la app <b>Terminal</b> (búsquela con Cmd + Espacio), pegue esto y toque Enter. Le pedirá la contraseña de la Mac.</p>
+      <div class="cmd"><code id="cmdMac">curl -fsSL https://emilioalejandrorv.github.io/tv-tienda/instalar-mac.sh | bash</code><button type="button" data-copiar="cmdMac">📋 Copiar</button></div>
+      <p><b>Si es Windows:</b> toque el botón Inicio, escriba <b>PowerShell</b>, clic derecho → <b>Ejecutar como administrador</b>, pegue esto y toque Enter.</p>
+      <div class="cmd"><code id="cmdWin">irm https://emilioalejandrorv.github.io/tv-tienda/instalar-windows.ps1 | iex</code><button type="button" data-copiar="cmdWin">📋 Copiar</button></div>
+      <p class="hint">Al final, cierre Chrome por completo y ábralo de nuevo. En la TV Vizio: Menú → Sistema → Apagado automático: <b>Desactivado</b>.</p>
+    </details>
     <details>
       <summary>Más opciones</summary>
       <label class="chk"><input type="checkbox" id="mini"> Mostrar el video chiquito en la esquina</label>
@@ -149,8 +158,8 @@
   <h2>🗑 Borrar producto</h2><p id="bTexto"></p>
   <div class="ctrl"><button class="grande rojo" id="bSi">Sí, borrar</button><button class="grande" id="bNo">No</button></div>
 </div></div>
-<script src="comun.js?v=14"></script>
-<script src="inicio.js?v=14"></script>
-<script src="productos.js?v=14"></script>
+<script src="comun.js?v=15"></script>
+<script src="inicio.js?v=15"></script>
+<script src="productos.js?v=15"></script>
 </body>
 </html>

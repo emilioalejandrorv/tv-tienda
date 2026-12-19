@@ -114,3 +114,9 @@ setInterval(pintar, 2000);
 pintar();
 mandar('hola');
 }
+
+// Botones de copiar en "Preparar esta computadora"
+document.querySelectorAll('[data-copiar]').forEach(b => b.onclick = async () => {
+  try { await navigator.clipboard.writeText($(b.dataset.copiar).textContent); toast('Copiado. Ahora péguelo donde dice.'); }
+  catch (e) { toast('No se pudo copiar. Selecciónelo con el ratón y copie.'); }
+});
