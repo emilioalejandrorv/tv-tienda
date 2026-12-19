@@ -59,10 +59,16 @@ window.onYouTubeIframeAPIReady = () => {
     events: {
       onReady: () => { ytListo = true; player.setVolume(ajustes.vol); if (empezado && musica) poner(musica.url); avisar(); },
       onStateChange: e => {
+        if (e.data === YT.PlayerState.PLAYING && saltar) {
+          // El Mix a veces empieza con la misma canción que ya sonó: la saltamos
+          const id = player.getVideoData?.()?.video_id;
+          if (id === saltar) player.nextVideo();
+          saltar = null;
+        }
         if (e.data === YT.PlayerState.ENDED) {
           const pl = player.getPlaylist?.();
-          if (!pl || !pl.length) player.playVideo();            // un solo video: vuelve a empezar
-          else if (esMix && player.getPlaylistIndex() >= pl.length - 1) nuevoMix(); // se acabó el Mix: sigue con más recomendadas
+          if (!pl || !pl.length) { if (esMix) nuevoMix(); else player.playVideo(); }       // terminó tu canción: siguen las recomendadas
+          else if (esMix && player.getPlaylistIndex() >= pl.length - 1) nuevoMix();       // se acabó el Mix: sigue con más
         }
         avisar();
       },
@@ -86,31 +92,32 @@ function poner(url) {
   if (!y) { avisar('Ese enlace no parece de YouTube.'); return; }
   musica = { url }; guardar('musica', musica);
   if (!ytListo) return;
-  clearTimeout(revisar);
+  clearTimeout(revisar); saltar = null;
   if (y.list) {
     // Una lista que la persona escogió (o un Mix de YouTube)
     esMix = /^RD/.test(y.list);
     player.loadPlaylist({ listType: 'playlist', list: y.list, index: 0 });
     player.setLoop?.(!esMix);
   } else {
-    // Una sola canción: se pone con su "Mix" de YouTube, así siguen pasando canciones recomendadas
+    // Una sola canción: suena primero esa, y al terminar siguen las recomendadas (Mix de YouTube)
     esMix = true;
-    player.loadPlaylist({ listType: 'playlist', list: 'RD' + y.v, index: 0 });
-    player.setLoop?.(false);
-    revisar = setTimeout(() => {
-      const pl = player.getPlaylist?.();
-      if (!pl || !pl.length) { esMix = false; player.loadVideoById(y.v); } // si YouTube no da Mix, se repite la canción
-    }, 6000);
+    player.loadVideoById(y.v);
   }
   player.setVolume(ajustes.vol);
 }
-let esMix = false, revisar = null;
-// Cuando se acaba un Mix, arranca otro a partir de la última canción, para que nunca pare
+let esMix = false, revisar = null, saltar = null;
+// Arranca un Mix de YouTube a partir de la canción actual, para que la música nunca pare
 function nuevoMix() {
   const id = player.getVideoData?.()?.video_id;
   if (!id) { player.playVideoAt?.(0); return; }
-  player.loadPlaylist({ listType: 'playlist', list: 'RD' + id, index: 1 });
+  saltar = id;
+  player.loadPlaylist({ listType: 'playlist', list: 'RD' + id, index: 0 });
   player.setLoop?.(false);
+  clearTimeout(revisar);
+  revisar = setTimeout(() => {
+    const pl = player.getPlaylist?.();
+    if (!pl || !pl.length) { esMix = false; saltar = null; player.loadVideoById(id); } // si YouTube no da Mix, se repite la canción
+  }, 8000);
 }
 
 /* ---------- mensajes con la pestaña Control ---------- */
@@ -125,7 +132,7 @@ canal.onmessage = ({ data: m }) => {
   if (m.cmd === 'poner') poner(m.url);
   else if (m.cmd === 'pausa' && ytListo) player.pauseVideo();
   else if (m.cmd === 'seguir' && ytListo) { if (player.getPlayerState() === -1 && musica) poner(musica.url); else player.playVideo(); }
-  else if (m.cmd === 'siguiente' && ytListo) player.nextVideo();
+  else if (m.cmd === 'siguiente' && ytListo) { const pl = player.getPlaylist?.(); if ((!pl || !pl.length || player.getPlaylistIndex() >= pl.length - 1) && esMix) nuevoMix(); else player.nextVideo(); }
   else if (m.cmd === 'anterior' && ytListo) player.previousVideo();
   else if (m.cmd === 'vol') { ajustes.vol = Number(m.valor); if (ytListo) player.setVolume(ajustes.vol); }
   else if (m.cmd === 'modo') { ajustes.modo = m.valor; aplicarModo(); }
